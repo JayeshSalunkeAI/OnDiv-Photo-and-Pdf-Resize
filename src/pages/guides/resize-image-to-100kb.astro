@@ -1,0 +1,188 @@
+---
+import Base from '../../layouts/Base.astro';
+import { articleSchema, breadcrumbSchema, faqSchema, howToSchema } from '../../lib/seo';
+
+const title = 'How to Resize an Image to 100 KB (or Any Limit) — OnDiv';
+const description =
+  'A practical guide to hitting a 20 KB, 50 KB, 100 KB, or 200 KB image limit for a form without turning the photo into a blurry mess.';
+
+const published = '2026-11-30';
+const modified = '2026-11-30';
+
+const faqs = [
+  {
+    q: 'Why does my image get rejected even when it is under 100 KB?',
+    a: 'The portal may also check pixel dimensions, aspect ratio, file format, or the exact number of bytes. Some portals treat 100 KB as 100,000 bytes while others mean 102,400 bytes. Leave a small margin and match the pixel size exactly.',
+  },
+  {
+    q: 'Should I lower the quality or the dimensions?',
+    a: 'Lower the dimensions first if the form allows it. A smaller image at good quality usually looks better than a large image at minimum quality. If the form demands a specific pixel size, lower the JPEG quality instead and check the result.',
+  },
+  {
+    q: 'Is PNG better for a 100 KB limit?',
+    a: 'Usually no. PNG is lossless, so photos stay large. Use JPEG for photos and only use PNG when the form requires it or when you need transparency.',
+  },
+  {
+    q: 'Can I just rename a PNG to JPG?',
+    a: 'No. Renaming a file does not change its format. The portal will either reject it or fail to read it. Re-encode the image to JPEG.',
+  },
+  {
+    q: 'What does DPI have to do with file size?',
+    a: 'DPI changes how many pixels a physical size maps to. At 300 DPI, 35 × 45 mm is about 413 × 531 px. At 150 DPI it is about 207 × 266 px, which compresses much smaller. For screen uploads, the pixel dimensions are what matter.',
+  },
+];
+
+const schema = [
+  articleSchema({
+    headline: 'How to resize an image to 100 KB',
+    description,
+    path: '/guides/resize-image-to-100kb/',
+    datePublished: published,
+    dateModified: modified,
+  }),
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Guides', path: '/guides/' },
+    { name: 'Resize an image to 100 KB', path: '/guides/resize-image-to-100kb/' },
+  ]),
+  howToSchema({
+    name: 'How to resize an image to 100 KB',
+    description: 'Reduce an image below a target KB while keeping the required pixel dimensions.',
+    steps: [
+      { name: 'Open the photo tool', text: 'Go to the OnDiv photo resizer. Your file stays in the browser.' },
+      { name: 'Enter the dimensions', text: 'Use the exact width and height the form asks for, in pixels, millimetres, or inches.' },
+      { name: 'Set the KB limit', text: 'Choose Target KB and enter 100, or the limit from the form.' },
+      { name: 'Process and check', text: 'Download the result and confirm the file size and pixel dimensions before uploading.' },
+    ],
+  }),
+  faqSchema(faqs),
+];
+---
+
+<Base title={title} description={description} type="article" schema={schema} publishedTime={published} modifiedTime={modified}>
+  <article>
+    <header class="guide-head">
+      <div class="container">
+        <p class="eyebrow">Compression</p>
+        <h1>Resize an image to 100 KB.</h1>
+        <p class="lede">A file-size limit is not a quality setting. Here is how to hit it without making the photo useless.</p>
+        <div class="guide-meta">
+          <span>Updated 30 November 2026</span>
+          <span>5 min read</span>
+          <span>How-to</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="container guide-body">
+      <div class="prose">
+        <p>
+          “Photo must be under 100 KB.” It is one of the most common lines on a government form, and one of the most
+          annoying. The number has nothing to do with how the photo looks. It is the size of the compressed file on
+          disk.
+        </p>
+        <p>
+          You can hit almost any KB limit if you are willing to ruin the photo. The goal is to hit it while keeping the
+          face recognisable and the required dimensions intact.
+        </p>
+
+        <h2>File size is a product of three things</h2>
+        <ul>
+          <li><strong>Pixel dimensions</strong> — a 4000 × 3000 px photo has far more data than a 413 × 531 px photo.</li>
+          <li><strong>Compression quality</strong> — JPEG quality trades detail for size. Quality 90 is much larger than quality 60.</li>
+          <li><strong>Format</strong> — JPEG is efficient for photos. PNG is lossless and usually much larger. WebP can be smaller than JPEG but is not always accepted.</li>
+        </ul>
+        <p>
+          DPI is a conversion factor between physical size and pixels. It does not magically change the file size on its
+          own; it changes how many pixels you get for a given millimetre size.
+        </p>
+
+        <h2>Starting points for common limits</h2>
+        <p>
+          These are practical starting points for a portrait photo. The actual result depends on the image content:
+          a busy background compresses worse than a plain one.
+        </p>
+        <div class="spec-table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Limit</th>
+                <th>Try these dimensions</th>
+                <th>Format</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>20 KB</td><td class="mono">200 × 230 px</td><td>JPEG</td><td>Small; check the form’s minimum dimensions</td></tr>
+              <tr><td>50 KB</td><td class="mono">300 × 400 px</td><td>JPEG</td><td>Good for small ID uploads</td></tr>
+              <tr><td>100 KB</td><td class="mono">413 × 531 px</td><td>JPEG</td><td>35 × 45 mm at 300 DPI</td></tr>
+              <tr><td>200 KB</td><td class="mono">600 × 600 px</td><td>JPEG</td><td>US passport / visa square</td></tr>
+              <tr><td>500 KB</td><td class="mono">1200 × 1200 px</td><td>JPEG</td><td>Room for a high-quality crop</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">If the form gives exact dimensions, use those instead of the table. The table is only for cases where the form gives a KB limit but no pixel size.</p>
+
+        <h2>Do it in OnDiv</h2>
+        <ol>
+          <li>Open the <a href="/photo/">photo resizer and compressor</a>.</li>
+          <li>Add your photo. It stays in your browser.</li>
+          <li>Enter the width and height from the form. Pick the unit the form uses.</li>
+          <li>Choose <strong>Target KB</strong> and enter 100 (or the limit).</li>
+          <li>Use <strong>Fit</strong> so the face is not cropped, then process and download.</li>
+        </ol>
+        <p>
+          The tool searches for the highest JPEG quality that fits under the target. If it cannot reach the target at
+          the requested dimensions, it says so instead of silently producing a file that will be rejected.
+        </p>
+
+        <h2>If it is still rejected</h2>
+        <ul>
+          <li><strong>Check the exact pixel size.</strong> Many portals reject a photo that is 413 × 532 instead of 413 × 531.</li>
+          <li><strong>Check the format.</strong> Some portals say “JPEG” and reject WebP or PNG even if the extension looks right.</li>
+          <li><strong>Check the KB definition.</strong> 100 KB can mean 100,000 bytes or 102,400 bytes. Aim a little lower.</li>
+          <li><strong>Check the filename.</strong> Avoid spaces, brackets, and non-English characters. Use a short name like <code>photo.jpg</code>.</li>
+          <li><strong>Check the content rules.</strong> Background, head size, glasses, and recency can fail independently of the file size.</li>
+        </ul>
+
+        <h2>What not to do</h2>
+        <p>
+          Do not rename a PNG to JPG, zip a JPEG, or screenshot the photo to “compress” it. Those tricks either do not
+          change the format or add another generation of quality loss. Re-encode the image properly, at the dimensions
+          the form asks for.
+        </p>
+        <blockquote>
+          A good rule: if the face is still clearly recognisable at 100% zoom and the file is under the limit, you are
+          probably fine. If the face looks blocky, the dimensions are too large for that KB target.
+        </blockquote>
+
+        <h2>Frequently asked</h2>
+        <div class="faq">
+          {faqs.map((faq) => (
+            <details>
+              <summary>{faq.q}</summary>
+              <div class="faq-body">{faq.a}</div>
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <aside class="guide-aside">
+        <h2>Use the tool</h2>
+        <div class="aside-card">
+          <p>Set an exact pixel size and a target KB. Batch mode included. Nothing is uploaded.</p>
+          <a class="btn btn-arrow" href="/photo/">Open photo tool</a>
+        </div>
+        <div class="aside-card">
+          <p>Need a printable sheet with several copies?</p>
+          <a class="btn btn-secondary" href="/photo-sheet/">Make a photo sheet</a>
+        </div>
+        <div class="aside-card">
+          <p>More guides</p>
+          <a class="btn btn-ghost" href="/guides/passport-photo-size/">Passport photo sizes →</a>
+          <a class="btn btn-ghost" href="/guides/compress-pdf-to-200kb/">Compress a PDF to 200 KB →</a>
+        </div>
+      </aside>
+    </div>
+  </article>
+</Base>

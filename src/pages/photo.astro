@@ -1,0 +1,319 @@
+---
+import Base from '../layouts/Base.astro';
+import { PHOTO_PRESETS } from '../lib/site';
+import { breadcrumbSchema, faqSchema, howToSchema, webAppSchema } from '../lib/seo';
+
+const title = 'Photo Resizer & Compressor for Forms — OnDiv';
+const description =
+  'Resize a photo to 35×45 mm, 2×2 in, or any custom size and compress it to an exact KB limit. Batch mode, white or custom background, no upload. Free and private.';
+
+const faqs = [
+  {
+    q: 'Does my photo get uploaded anywhere?',
+    a: 'No. The photo is decoded, resized, and compressed inside your browser using JavaScript and WebAssembly. OnDiv has no image-processing server, so the file never leaves your device.',
+  },
+  {
+    q: 'How do I make a photo exactly 35 × 45 mm?',
+    a: 'Choose the Passport preset, keep the unit on mm, and set 300 DPI. The tool converts millimetres to pixels at that DPI (about 413 × 531 px) and exports the exact physical size. Always check whether your form asks for millimetres, pixels, or centimetres.',
+  },
+  {
+    q: 'Why is my JPEG still larger than the limit?',
+    a: 'A file-size limit and a pixel-size limit pull in opposite directions. If the form demands 413 × 531 px and under 20 KB, the resolution may be impossible to hit with good quality. The tool will use the lowest quality it can and warn you; reduce the dimensions or use WebP if the form accepts it.',
+  },
+  {
+    q: 'What does background replacement do?',
+    a: 'For portrait photos, OnDiv can separate the person from the background on your device and fill the background with white, light blue, grey, or a custom colour. The model is downloaded once and cached by your browser. If no person is detected, the colour only fills transparent areas and letterbox padding.',
+  },
+  {
+    q: 'Can I process several photos at once?',
+    a: 'Yes. Add as many photos as you need, choose one output recipe, and process them together. Download each result individually or grab everything as a ZIP file.',
+  },
+  {
+    q: 'Which format should I choose?',
+    a: 'JPEG is accepted by almost every government portal and gives the smallest files. PNG is lossless but much larger. WebP is smaller than JPEG but not every portal accepts it, so use it only when the form allows WebP.',
+  },
+];
+
+const schema = [
+  webAppSchema({
+    name: 'OnDiv Photo Resizer & Compressor',
+    description,
+    path: '/photo/',
+    features: [
+      'Resize to exact millimetre, inch, or pixel dimensions',
+      'Compress to a target KB limit',
+      'Batch process multiple photos',
+      'White, blue, grey, or custom background',
+      'JPEG, PNG, and WebP output',
+    ],
+  }),
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Photo tool', path: '/photo/' },
+  ]),
+  faqSchema(faqs),
+  howToSchema({
+    name: 'How to resize a photo for a government form',
+    description: 'Prepare an ID photo with the exact dimensions and file size a form asks for.',
+    steps: [
+      { name: 'Add your photo', text: 'Drop a JPG, PNG, or WebP into the upload area. Everything stays in your browser.' },
+      { name: 'Choose the form size', text: 'Pick a preset or enter the width, height, unit, and DPI from the form instructions.' },
+      { name: 'Set the file limit', text: 'Enter the maximum KB allowed, or choose a quality level if the form has no size limit.' },
+      { name: 'Download', text: 'Process the photo and download the result. Batch results can be saved as a ZIP.' },
+    ],
+  }),
+];
+---
+
+<Base title={title} description={description} schema={schema}>
+  <section class="tool-head">
+    <div class="container">
+      <div class="tool-head-row">
+        <div>
+          <p class="eyebrow">Photo tool / 01</p>
+          <h1>Resize and compress a photo<br />for any form.</h1>
+          <p>Exact millimetres, exact pixels, exact KB. Batch mode included. The photo never leaves your browser.</p>
+        </div>
+        <div class="head-meta">
+          <span class="tag">JPG · PNG · WebP</span>
+          <span class="tag">Batch ready</span>
+          <span class="tag">No upload</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="tool-body">
+    <div class="container">
+      <div class="tool-layout">
+        <section class="panel" aria-labelledby="photos-heading">
+          <div class="panel-head">
+            <span class="step">01</span>
+            <h2 id="photos-heading">Add photos</h2>
+            <span class="file-count" id="photo-count">0 files</span>
+          </div>
+          <div class="panel-body">
+            <label class="dropzone" id="photo-dropzone" for="photo-input">
+              <svg class="dz-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <rect x="4.5" y="6.5" width="23" height="19" rx="1.5" stroke="currentColor" stroke-width="1.6"></rect>
+                <circle cx="11" cy="13" r="2.2" stroke="currentColor" stroke-width="1.6"></circle>
+                <path d="m5 23 6.5-7 5 5 4-4 6.5 6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+              </svg>
+              <strong>Drop photos here, or click to browse</strong>
+              <span>JPG, PNG, or WebP. Add one or a whole batch.</span>
+              <span class="dz-formats">Processed locally · nothing uploaded</span>
+            </label>
+            <input class="sr-only" id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+            <p class="hint" id="photo-empty">No photos yet. Your first photo will appear here.</p>
+            <ul class="file-list" id="photo-list" aria-live="polite"></ul>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="settings-heading">
+          <div class="panel-head">
+            <span class="step">02</span>
+            <h2 id="settings-heading">Set the output</h2>
+            <span class="panel-note">One recipe for all</span>
+          </div>
+          <div class="panel-body">
+            <div class="field">
+              <label for="photo-preset">Form preset</label>
+              <select class="select" id="photo-preset">
+                {PHOTO_PRESETS.map((preset) => (
+                  <option value={preset.id}>{preset.name} — {preset.note}</option>
+                ))}
+                <option value="custom">Custom size</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Dimensions <span class="hint" id="photo-output-dims">413 × 531 px</span></span>
+              <div class="field-row">
+                <input class="input" id="photo-width" type="number" min="1" step="any" value="35" aria-label="Width" />
+                <input class="input" id="photo-height" type="number" min="1" step="any" value="45" aria-label="Height" />
+                <select class="select" id="photo-unit" aria-label="Unit">
+                  <option value="mm">mm</option>
+                  <option value="px">px</option>
+                  <option value="in">in</option>
+                </select>
+              </div>
+              <div class="field-row mt-8">
+                <select class="select" id="photo-dpi" aria-label="DPI">
+                  <option value="72">72 DPI</option>
+                  <option value="96">96 DPI</option>
+                  <option value="150">150 DPI</option>
+                  <option value="300" selected>300 DPI</option>
+                </select>
+                <span class="hint">DPI matters when the form specifies mm or inches.</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">How to fit</span>
+              <div class="segmented" id="photo-mode" role="group" aria-label="Fit mode">
+                <button type="button" data-mode="fit" aria-pressed="true">Fit</button>
+                <button type="button" data-mode="fill" aria-pressed="false">Fill &amp; crop</button>
+                <button type="button" data-mode="exact" aria-pressed="false">Stretch</button>
+              </div>
+              <p class="hint">Fit keeps the whole photo. Fill crops the edges. Stretch can distort faces — use it only if the form demands it.</p>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Format</span>
+              <div class="segmented" id="photo-format" role="group" aria-label="Output format">
+                <button type="button" data-format="image/jpeg" aria-pressed="true">JPEG</button>
+                <button type="button" data-format="image/png" aria-pressed="false">PNG</button>
+                <button type="button" data-format="image/webp" aria-pressed="false">WebP</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">File size</span>
+              <div class="segmented" id="photo-size-mode" role="group" aria-label="File size mode">
+                <button type="button" data-size-mode="target" aria-pressed="true">Target KB</button>
+                <button type="button" data-size-mode="quality" aria-pressed="false">Quality</button>
+              </div>
+              <div class="field-row mt-8" id="photo-target-wrap">
+                <input class="input" id="photo-target-kb" type="number" min="1" step="1" value="100" aria-label="Maximum file size in KB" />
+                <span class="hint">KB maximum</span>
+              </div>
+              <div class="mt-8 hidden" id="photo-quality-wrap">
+                <input class="input" id="photo-quality" type="range" min="20" max="100" step="1" value="86" aria-label="JPEG quality" />
+                <p class="hint">Quality <span id="photo-quality-value">86</span>% · higher means sharper and larger</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Background</span>
+              <div class="swatches" id="photo-bg-swatches" role="group" aria-label="Background colour">
+                <button class="swatch" type="button" data-bg="original" aria-label="Keep original background" aria-pressed="true"></button>
+                <button class="swatch" type="button" data-bg="#ffffff" aria-label="White background" aria-pressed="false"></button>
+                <button class="swatch" type="button" data-bg="#dbe7f5" aria-label="Light blue background" aria-pressed="false"></button>
+                <button class="swatch" type="button" data-bg="#d9d9d6" aria-label="Grey background" aria-pressed="false"></button>
+                <button class="swatch" type="button" data-bg="custom" aria-label="Custom background colour" aria-pressed="false"></button>
+                <span class="swatch-label">Keep · White · Blue · Grey · Custom</span>
+              </div>
+              <div class="field-row mt-8">
+                <input class="input swatch-color" id="photo-custom-bg" type="color" value="#ffffff" aria-label="Custom background colour" />
+                <span class="hint">Custom colour picker</span>
+              </div>
+              <div class="mt-8 hidden" id="photo-replace-wrap">
+                <label class="check-row">
+                  <input type="checkbox" id="photo-replace" checked />
+                  <span>Replace the photo background behind the person. Uses an on-device model (first run downloads about 15 MB).</span>
+                </label>
+              </div>
+              <p class="hint" id="photo-bg-hint">A colour fills transparent areas and letterbox padding. Turn on replacement for portrait photos.</p>
+            </div>
+
+            <button class="btn btn-primary btn-block" id="photo-process" type="button">Resize &amp; compress</button>
+
+            <div class="process-bar hidden" id="photo-progress">
+              <div class="process-meta">
+                <span>Working</span>
+                <span id="photo-progress-text">Starting…</span>
+              </div>
+              <div class="progress"><div class="progress-bar" id="photo-progress-bar"></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="results hidden" id="photo-results" aria-labelledby="photo-results-heading">
+        <div class="results-head">
+          <h2 id="photo-results-heading">Results <span class="mono small muted" id="photo-results-count"></span></h2>
+          <div class="results-actions">
+            <button class="btn btn-secondary btn-small" id="photo-clear-results" type="button">Clear</button>
+            <button class="btn btn-small" id="photo-download-all" type="button">Download all (.zip)</button>
+          </div>
+        </div>
+        <div class="result-list" id="photo-results-list"></div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="how-heading">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">The process</p>
+            <h2 id="how-heading">Three steps, one tab.</h2>
+          </div>
+          <p>No account, no queue, no upload. The only delay is your own device doing the work.</p>
+        </div>
+        <div class="feature-grid">
+          <div class="feature">
+            <span class="num">01</span>
+            <h3>Read the form twice</h3>
+            <p>Forms usually specify three things: physical size, pixel size, and a maximum KB. Enter all three. The preset fills in the common ones.</p>
+          </div>
+          <div class="feature">
+            <span class="num">02</span>
+            <h3>Fit, don’t squash</h3>
+            <p>Use Fit when the whole face and shoulders must remain visible. Use Fill when the form crops to a square and the edges do not matter.</p>
+          </div>
+          <div class="feature">
+            <span class="num">03</span>
+            <h3>Check before uploading</h3>
+            <p>The result shows exact pixels and KB. Open the downloaded file once to confirm it looks right before you send it to a portal.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="specs-heading">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Reference</p>
+            <h2 id="specs-heading">Common form photo sizes.</h2>
+          </div>
+          <p>Always confirm with the issuing authority. These are common starting points, not legal advice.</p>
+        </div>
+        <div class="spec-table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Use</th>
+                <th>Physical size</th>
+                <th>Pixels at 300 DPI</th>
+                <th>Typical limit</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PHOTO_PRESETS.map((preset) => {
+                const pxW = preset.unit === 'mm' ? Math.round((preset.w * 300) / 25.4) : Math.round(preset.w * 300);
+                const pxH = preset.unit === 'mm' ? Math.round((preset.h * 300) / 25.4) : Math.round(preset.h * 300);
+                return (
+                  <tr>
+                    <td>{preset.name}</td>
+                    <td>{preset.w} × {preset.h} {preset.unit}</td>
+                    <td class="mono">{pxW} × {pxH}</td>
+                    <td class="mono">≤ {preset.maxKB} KB</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p class="hint mt-12">Need the country-by-country details? Read <a href="/guides/passport-photo-size/">the passport photo size guide</a>.</p>
+      </section>
+
+      <section class="section-tight" aria-labelledby="faq-heading">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Questions</p>
+            <h2 id="faq-heading">Before you upload.</h2>
+          </div>
+        </div>
+        <div class="faq">
+          {faqs.map((faq) => (
+            <details>
+              <summary>{faq.q}</summary>
+              <div class="faq-body">{faq.a}</div>
+            </details>
+          ))}
+        </div>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/photo';
+</script>

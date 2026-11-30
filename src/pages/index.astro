@@ -1,0 +1,234 @@
+---
+import Base from '../layouts/Base.astro';
+import { GUIDES, PHOTO_PRESETS, SITE } from '../lib/site';
+import { faqSchema, websiteSchema } from '../lib/seo';
+
+const faqs = [
+  {
+    q: 'Are these tools really free?',
+    a: 'Yes. There is no account, no trial, no watermark, and no per-file limit. The tools run on your device, so there is no server bill to pass on to you.',
+  },
+  {
+    q: 'Do you upload my photos or PDFs?',
+    a: 'No. Files are read, resized, compressed, and written inside your browser. They are never sent to OnDiv or any third party. You can verify this in your browser’s network tab.',
+  },
+  {
+    q: 'Why does background removal take longer the first time?',
+    a: 'It downloads an on-device person-segmentation model (about 15 MB) once. Your browser caches it, so later photos are much faster. The model runs locally; the photo is not uploaded.',
+  },
+  {
+    q: 'Can I use the tools offline?',
+    a: 'Once a tool page has loaded, the resizing and compression run locally and do not need a network connection. Background removal needs the model on first use, and the page itself still has to be loaded from the web.',
+  },
+  {
+    q: 'Which is better: JPEG, PNG, or WebP?',
+    a: 'JPEG is the safest choice for government portals and gives small files. PNG is lossless but large. WebP is often smaller than JPEG, but not every portal accepts it.',
+  },
+  {
+    q: 'Do you keep any analytics or cookies?',
+    a: 'No cookies and no personal data. The site is static. If analytics are added later, they will be privacy-friendly and disclosed on the privacy page.',
+  },
+];
+
+const schema = [websiteSchema(), faqSchema(faqs)];
+---
+
+<Base title={SITE.title} description={SITE.description} schema={schema}>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">Browser-native file tools · no account</p>
+        <h1 class="display">Resize a photo.<br />Compress a PDF.<br />Keep it <em>private</em>.</h1>
+        <p class="lede">
+          The exact dimensions and file-size limits that government forms demand — handled in your browser,
+          without uploads, queues, watermarks, or a subscription.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-arrow" href="/photo/">Resize a photo</a>
+          <a class="btn btn-secondary btn-arrow" href="/pdf/">Compress a PDF</a>
+        </div>
+      </div>
+
+      <aside class="hero-spec" aria-label="How OnDiv works">
+        <dl>
+          <div>
+            <dt>Processing</dt>
+            <dd>Canvas and WebAssembly on your device</dd>
+          </div>
+          <div>
+            <dt>Inputs</dt>
+            <dd>JPG, PNG, WebP, PDF</dd>
+          </div>
+          <div>
+            <dt>Outputs</dt>
+            <dd>Exact mm, px, DPI, and KB</dd>
+          </div>
+          <div>
+            <dt>Price</dt>
+            <dd>Free. No account. No watermark.</dd>
+          </div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section-tight" aria-labelledby="tools-heading">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">The tools</p>
+          <h2 id="tools-heading">Three jobs. No detours.</h2>
+        </div>
+        <p>Each tool is a single page. Add a file, set the spec, download the result. Batch mode is built in where it matters.</p>
+      </div>
+
+      <div class="tool-cards">
+        <a class="tool-card" href="/photo/">
+          <span class="num">01 / Photo</span>
+          <h3>Resize &amp; compress photos</h3>
+          <p>Passport, visa, and ID photos. Exact millimetres or pixels, target KB, batch mode, and background colour.</p>
+          <span class="card-tags">
+            <span class="tag">35 × 45 mm</span>
+            <span class="tag">Target KB</span>
+            <span class="tag">Batch</span>
+          </span>
+        </a>
+
+        <a class="tool-card" href="/pdf/">
+          <span class="num">02 / PDF</span>
+          <h3>Compress &amp; resize PDFs</h3>
+          <p>Get under a portal’s file limit, or rebuild pages at A4, Letter, A5, or a custom size. Lossless or strong.</p>
+          <span class="card-tags">
+            <span class="tag">Target KB</span>
+            <span class="tag">Page size</span>
+            <span class="tag">Batch</span>
+          </span>
+        </a>
+
+        <a class="tool-card" href="/photo-sheet/">
+          <span class="num">03 / Print</span>
+          <h3>Make a photo sheet</h3>
+          <p>Tile passport photos on A4 or Letter with exact spacing and cut marks. Print at home, cut, and attach.</p>
+          <span class="card-tags">
+            <span class="tag">Cut marks</span>
+            <span class="tag">A4 / Letter</span>
+            <span class="tag">PDF</span>
+          </span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="why-heading">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Why this exists</p>
+          <h2 id="why-heading">The file never leaves<br />your device.</h2>
+        </div>
+        <p>Most “free” converters upload your documents, add a watermark, or hide the useful settings behind a paywall. This is the opposite.</p>
+      </div>
+
+      <div class="feature-grid">
+        <div class="feature">
+          <span class="num">01</span>
+          <h3>Local by default</h3>
+          <p>Resizing uses Canvas and WebAssembly. Compression runs in the same tab. There is no image or PDF server to leak from.</p>
+        </div>
+        <div class="feature">
+          <span class="num">02</span>
+          <h3>Exact by design</h3>
+          <p>Enter millimetres, inches, pixels, DPI, and a maximum KB. The output reports the actual dimensions and file size before you download.</p>
+        </div>
+        <div class="feature">
+          <span class="num">03</span>
+          <h3>No paywall theatre</h3>
+          <p>Batch mode, background colour, cut marks, and ZIP downloads are included. No fake countdown, no “upgrade to remove watermark”.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight" aria-labelledby="specs-heading">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Form reference</p>
+          <h2 id="specs-heading">The sizes people search for.</h2>
+        </div>
+        <p>Presets for the most common form photos. Always confirm the exact requirement on the form itself.</p>
+      </div>
+
+      <div class="spec-table-wrap">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Photo use</th>
+              <th>Size</th>
+              <th>Pixels at 300 DPI</th>
+              <th>Typical limit</th>
+              <th>Tool</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PHOTO_PRESETS.map((preset) => {
+              const pxW = preset.unit === 'mm' ? Math.round((preset.w * 300) / 25.4) : Math.round(preset.w * 300);
+              const pxH = preset.unit === 'mm' ? Math.round((preset.h * 300) / 25.4) : Math.round(preset.h * 300);
+              return (
+                <tr>
+                  <td>{preset.name}</td>
+                  <td>{preset.w} × {preset.h} {preset.unit}</td>
+                  <td class="mono">{pxW} × {pxH}</td>
+                  <td class="mono">≤ {preset.maxKB} KB</td>
+                  <td><a href="/photo/">Open photo tool</a></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p class="hint mt-12">For the country-by-country details, read <a href="/guides/passport-photo-size/">the passport photo size guide</a>.</p>
+    </div>
+  </section>
+
+  <section class="section-tight" aria-labelledby="guides-heading">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Guides</p>
+          <h2 id="guides-heading">Read before you resize.</h2>
+        </div>
+        <p>Short, practical explanations of the numbers forms ask for — and what to do when the portal rejects your file.</p>
+      </div>
+
+      <div class="guide-grid">
+        {GUIDES.map((guide) => (
+          <a class="guide-card" href={guide.href}>
+            <span class="kicker">{guide.kicker}</span>
+            <h3>{guide.title}</h3>
+            <p>{guide.description}</p>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight" aria-labelledby="faq-heading">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Questions</p>
+          <h2 id="faq-heading">No fine print.</h2>
+        </div>
+      </div>
+      <div class="faq">
+        {faqs.map((faq) => (
+          <details>
+            <summary>{faq.q}</summary>
+            <div class="faq-body">{faq.a}</div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>

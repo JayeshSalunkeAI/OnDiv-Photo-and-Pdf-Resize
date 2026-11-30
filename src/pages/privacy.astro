@@ -1,0 +1,91 @@
+---
+import Base from '../layouts/Base.astro';
+import { breadcrumbSchema } from '../lib/seo';
+
+const title = 'Privacy Policy — No Uploads, No Cookies — OnDiv';
+const description =
+  'OnDiv processes photos and PDFs in your browser. No uploads, no accounts, no cookies. Here is exactly what happens to your files.';
+
+const schema = [
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Privacy', path: '/privacy/' },
+  ]),
+];
+---
+
+<Base title={title} description={description} schema={schema}>
+  <section class="guide-head">
+    <div class="container">
+      <p class="eyebrow">Privacy</p>
+      <h1>Your files stay in the tab.</h1>
+      <p class="lede">No uploads, no accounts, no cookies. This page explains the small amount of data the site does handle.</p>
+      <div class="guide-meta">
+        <span>Last updated 30 November 2026</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="container guide-body">
+    <div class="prose">
+      <h2>Files you process</h2>
+      <p>
+        Photos and PDFs are read into your browser’s memory and processed in the page. They are never sent to OnDiv’s
+        servers. When you close or reload the tab, the working copies are discarded. Downloads are created locally
+        from the processed result.
+      </p>
+
+      <h2>Background removal</h2>
+      <p>
+        The optional background-removal feature downloads a person-segmentation model (about 15 MB) from this site the
+        first time you use it. Your browser caches the model. The photo is passed to the model inside the tab; it is
+        not uploaded.
+      </p>
+
+      <h2>No accounts, no cookies</h2>
+      <p>
+        OnDiv does not have user accounts, login cookies, advertising cookies, or cross-site tracking. The site does not
+        ask for your name, email address, or any other personal detail.
+      </p>
+
+      <h2>Server logs</h2>
+      <p>
+        The site is hosted on Cloudflare Pages. Like most hosting providers, Cloudflare may process standard request
+        data (such as IP address, browser type, and requested URL) to deliver the site, prevent abuse, and measure
+        performance. OnDiv does not combine that data with your files or use it to identify you. See
+        <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer" target="_blank">Cloudflare’s privacy policy</a>
+        for details.
+      </p>
+
+      <h2>Analytics</h2>
+      <p>
+        OnDiv does not currently run third-party analytics. If privacy-friendly analytics are added later, this page
+        will be updated before they go live.
+      </p>
+
+      <h2>Third-party code</h2>
+      <p>
+        The tools use open-source libraries (Astro, Pica, pdf-lib, PDF.js, MediaPipe, JSZip) bundled and served from
+        this site. Fonts are self-hosted. No third-party scripts are loaded at runtime.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        For privacy questions, open an issue on the project’s GitHub repository. Do not send identity documents by
+        email.
+      </p>
+    </div>
+
+    <aside class="guide-aside">
+      <h2>Verify it</h2>
+      <div class="aside-card">
+        <p>Open your browser’s network panel, process a photo, and watch for uploads. There should be none.</p>
+        <a class="btn btn-secondary" href="/photo/">Open photo tool</a>
+      </div>
+      <div class="aside-card">
+        <p>How the site is built and why.</p>
+        <a class="btn btn-secondary" href="/about/">About OnDiv</a>
+      </div>
+    </aside>
+  </div>
+</Base>

@@ -1,0 +1,66 @@
+---
+import Base from '../../layouts/Base.astro';
+import { GUIDES } from '../../lib/site';
+import { breadcrumbSchema } from '../../lib/seo';
+
+const title = 'Guides — Photo & PDF Sizes for Forms — OnDiv';
+const description =
+  'Practical guides to passport photo sizes, image KB limits, and PDF compression for government and visa forms.';
+
+const schema = [
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Guides', path: '/guides/' },
+  ]),
+];
+---
+
+<Base title={title} description={description} schema={schema}>
+  <section class="guide-head">
+    <div class="container">
+      <p class="eyebrow">Guides</p>
+      <h1>The numbers behind the form.</h1>
+      <p class="lede">Short explanations of photo dimensions, KB limits, DPI, and PDF compression — written for people who just need the upload to go through.</p>
+    </div>
+  </section>
+
+  <div class="container">
+    <section class="section-tight" aria-label="All guides">
+      <div class="guide-grid">
+        {GUIDES.map((guide) => (
+          <a class="guide-card" href={guide.href}>
+            <span class="kicker">{guide.kicker}</span>
+            <h3>{guide.title}</h3>
+            <p>{guide.description}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="section-tight" aria-labelledby="quick-heading">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Quick answers</p>
+          <h2 id="quick-heading">Three rules that solve most uploads.</h2>
+        </div>
+      </div>
+      <div class="feature-grid">
+        <div class="feature">
+          <span class="num">01</span>
+          <h3>Match the unit</h3>
+          <p>If the form says 35 × 45 mm, use millimetres. If it says 600 × 600 px, use pixels. Do not convert unless the form asks you to.</p>
+        </div>
+        <div class="feature">
+          <span class="num">02</span>
+          <h3>KB is a ceiling, not a target</h3>
+          <p>Being slightly under the limit is fine. Being 1 KB over is not. Leave a small margin, especially when a portal reports “KB” differently.</p>
+        </div>
+        <div class="feature">
+          <span class="num">03</span>
+          <h3>Check the downloaded file</h3>
+          <p>Open the result once. Confirm the dimensions, the file size, and that the face is not cropped. Then upload it.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>

@@ -1,0 +1,190 @@
+---
+import Base from '../../layouts/Base.astro';
+import { articleSchema, breadcrumbSchema, faqSchema } from '../../lib/seo';
+
+const title = 'Passport Photo Size by Country (35×45 mm, 2×2 in) — OnDiv';
+const description =
+  'Passport and visa photo sizes in millimetres, inches, and pixels at 300 DPI. Includes India, US, UK, Schengen, Canada, China, Australia, and Japan.';
+
+const published = '2026-11-30';
+const modified = '2026-11-30';
+
+const faqs = [
+  {
+    q: 'Is 35 × 45 mm the same as 2 × 2 inches?',
+    a: 'No. 35 × 45 mm is about 1.38 × 1.77 inches. 2 × 2 inches is 50.8 × 50.8 mm, which is square and larger. The US passport and visa photo is 2 × 2 inches; India, the UK, and the Schengen area commonly use 35 × 45 mm.',
+  },
+  {
+    q: 'How many pixels is a 35 × 45 mm photo?',
+    a: 'At 300 DPI, 35 × 45 mm is about 413 × 531 pixels. At 600 DPI it is about 827 × 1063 pixels. If an online form gives a pixel size, use that instead of converting.',
+  },
+  {
+    q: 'Can I take a passport photo with my phone?',
+    a: 'Usually yes, if the lighting is even, the background is plain, the head fills the required portion of the frame, and the photo is recent. Avoid beauty filters, heavy shadows, and tilted angles. Check the issuing authority’s rules for glasses, head coverings, and expression.',
+  },
+  {
+    q: 'What DPI should I use?',
+    a: 'Use 300 DPI when the form gives a physical size in millimetres or inches and you will print the photo. If the form gives a pixel size for an online upload, DPI is irrelevant — the pixel dimensions are what matter.',
+  },
+];
+
+const schema = [
+  articleSchema({
+    headline: 'Passport photo size by country',
+    description,
+    path: '/guides/passport-photo-size/',
+    datePublished: published,
+    dateModified: modified,
+  }),
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Guides', path: '/guides/' },
+    { name: 'Passport photo sizes', path: '/guides/passport-photo-size/' },
+  ]),
+  faqSchema(faqs),
+];
+---
+
+<Base title={title} description={description} type="article" schema={schema} publishedTime={published} modifiedTime={modified}>
+  <article>
+    <header class="guide-head">
+      <div class="container">
+        <p class="eyebrow">Photo specs</p>
+        <h1>Passport photo size by country.</h1>
+        <p class="lede">35 × 45 mm, 2 × 2 in, and the pixel numbers that actually get accepted. A practical reference, not a substitute for the form’s instructions.</p>
+        <div class="guide-meta">
+          <span>Updated 30 November 2026</span>
+          <span>6 min read</span>
+          <span>Reference</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="container guide-body">
+      <div class="prose">
+        <p>
+          Passport and visa photos are one of the few places where a millimetre really matters. A photo that looks
+          fine on screen can be rejected because the head is too small, the background is off-white, or the file is
+          12 KB over the limit.
+        </p>
+        <p>
+          This guide covers the three numbers forms usually ask for, the common sizes by country, and how to produce
+          the file without uploading your face to a random website.
+        </p>
+
+        <h2>The three numbers on every form</h2>
+        <p>Most photo requirements are a combination of:</p>
+        <ul>
+          <li><strong>Physical size</strong> — for example 35 × 45 mm or 2 × 2 in. This is what the printed photo must measure.</li>
+          <li><strong>Pixel size</strong> — for example 600 × 600 px or 413 × 531 px. This is what an online portal checks.</li>
+          <li><strong>File size</strong> — for example “under 100 KB” or “between 20 KB and 50 KB”. This is the compressed file, not the dimensions.</li>
+        </ul>
+        <p>
+          When a form gives all three, satisfy all three. When it gives only a physical size, choose 300 DPI for print.
+          When it gives only pixels, ignore DPI and enter the pixels directly.
+        </p>
+
+        <h2>Common passport and visa photo sizes</h2>
+        <div class="spec-table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Country / use</th>
+                <th>Physical size</th>
+                <th>Pixels at 300 DPI</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>India passport</td><td>35 × 45 mm</td><td class="mono">413 × 531</td><td>Plain white background</td></tr>
+              <tr><td>US passport</td><td>2 × 2 in (51 × 51 mm)</td><td class="mono">600 × 600</td><td>600–1200 px square, white background</td></tr>
+              <tr><td>US visa</td><td>2 × 2 in (51 × 51 mm)</td><td class="mono">600 × 600</td><td>600–1200 px square, white background</td></tr>
+              <tr><td>UK passport</td><td>35 × 45 mm</td><td class="mono">413 × 531</td><td>Plain light background</td></tr>
+              <tr><td>Schengen visa</td><td>35 × 45 mm</td><td class="mono">413 × 531</td><td>Light background, recent photo</td></tr>
+              <tr><td>Canada passport</td><td>50 × 70 mm</td><td class="mono">591 × 827</td><td>White or light background</td></tr>
+              <tr><td>China visa</td><td>33 × 48 mm</td><td class="mono">390 × 567</td><td>White background</td></tr>
+              <tr><td>Australia passport</td><td>35 × 45 mm</td><td class="mono">413 × 531</td><td>Plain background</td></tr>
+              <tr><td>Japan passport</td><td>35 × 45 mm</td><td class="mono">413 × 531</td><td>Plain background</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">
+          Rules change. The table is a starting point, not legal advice. Always check the current requirement on the
+          issuing authority’s website or the form you are filling.
+        </p>
+
+        <h2>Why 35 × 45 mm is not always 413 × 531 px</h2>
+        <p>
+          Millimetres and pixels are different units. To convert, you need a resolution: DPI, or dots per inch. At
+          300 DPI, one millimetre is about 11.8 pixels. That is why 35 × 45 mm becomes roughly 413 × 531 px.
+        </p>
+        <p>
+          A form that asks for 600 × 600 px is not asking for a physical size. It is asking for a square image with
+          enough pixels for its own crop. In that case, set the unit to pixels and enter 600 × 600. Do not force 300
+          DPI into a pixel requirement.
+        </p>
+        <blockquote>
+          If the form gives both a physical size and a pixel size, use the pixel size for the digital upload and the
+          physical size for the print. They are usually two different outputs.
+        </blockquote>
+
+        <h2>What about the KB limit?</h2>
+        <p>
+          The KB limit is a compression target. A 413 × 531 px JPEG can usually fit under 100 KB with good quality. A
+          1200 × 1200 px photo may need stronger compression, a smaller pixel size, or a format the portal accepts.
+        </p>
+        <p>
+          OnDiv’s photo tool lets you set a target KB and a pixel size at the same time. If the target is impossible at
+          that resolution, it will use the smallest quality it can and tell you. Read the
+          <a href="/guides/resize-image-to-100kb/">100 KB guide</a> for the trade-offs.
+        </p>
+
+        <h2>Make the photo in four steps</h2>
+        <ol>
+          <li>Open the <a href="/photo/">photo resizer</a>.</li>
+          <li>Choose the preset closest to your form, or enter the exact width, height, unit, and DPI.</li>
+          <li>Set the maximum KB. Choose Fit so the whole head and shoulders stay in the frame.</li>
+          <li>Download the result, open it once, and check the dimensions and file size before uploading.</li>
+        </ol>
+
+        <h2>What makes a photo acceptable</h2>
+        <p>
+          Dimensions are only half the job. Most authorities also care about the face: recent, evenly lit, looking
+          straight at the camera, with a neutral expression and no heavy filters. The head should fill most of the
+          frame, and the background should be plain.
+        </p>
+        <p>
+          If the background is not plain, OnDiv can replace it with white, light blue, grey, or a custom colour using
+          an on-device person-segmentation model. The photo is still never uploaded.
+        </p>
+
+        <h2>Frequently asked</h2>
+        <div class="faq">
+          {faqs.map((faq) => (
+            <details>
+              <summary>{faq.q}</summary>
+              <div class="faq-body">{faq.a}</div>
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <aside class="guide-aside">
+        <h2>Use the tool</h2>
+        <div class="aside-card">
+          <p>Resize to 35 × 45 mm, 2 × 2 in, or a custom size and hit a target KB. Batch mode included.</p>
+          <a class="btn btn-arrow" href="/photo/">Open photo tool</a>
+        </div>
+        <div class="aside-card">
+          <p>Need a print-ready sheet with cut marks?</p>
+          <a class="btn btn-secondary" href="/photo-sheet/">Make a photo sheet</a>
+        </div>
+        <div class="aside-card">
+          <p>More guides</p>
+          <a class="btn btn-ghost" href="/guides/resize-image-to-100kb/">Resize an image to 100 KB →</a>
+          <a class="btn btn-ghost" href="/guides/compress-pdf-to-200kb/">Compress a PDF to 200 KB →</a>
+        </div>
+      </aside>
+    </div>
+  </article>
+</Base>

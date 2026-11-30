@@ -1,0 +1,40 @@
+{
+  "name": "ondiv",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Free, browser-only photo and PDF resizer, compressor, and printable photo sheet maker.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "postinstall": "node scripts/copy-mediapipe.mjs",
+    "assets": "node scripts/generate-assets.mjs",
+    "fixtures": "node tests/fixtures/generate.mjs",
+    "test": "playwright test",
+    "test:e2e": "npm run build && npm run fixtures && playwright test",
+    "test:ui": "playwright test --ui",
+    "smoke:pages": "node scripts/smoke-csp.mjs",
+    "deploy": "wrangler pages deploy dist --project-name ondiv-tools"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.6",
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "astro": "^7.4.13",
+    "jszip": "^3.10.2",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "pica": "^10.0.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.65.1",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.169.1"
+  }
+}

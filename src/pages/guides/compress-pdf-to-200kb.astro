@@ -1,0 +1,181 @@
+---
+import Base from '../../layouts/Base.astro';
+import { articleSchema, breadcrumbSchema, faqSchema, howToSchema } from '../../lib/seo';
+
+const title = 'How to Compress a PDF to 200 KB — OnDiv';
+const description =
+  'Why PDFs get large, when lossless cleanup is enough, and how to hit a 200 KB upload limit with strong compression without breaking a form.';
+
+const published = '2026-11-30';
+const modified = '2026-11-30';
+
+const faqs = [
+  {
+    q: 'Will compressing a PDF make the text blurry?',
+    a: 'Lossless compression keeps text as text, so it stays sharp. Strong compression turns each page into an image; text can look softer, especially at low DPI, and it will not be selectable.',
+  },
+  {
+    q: 'Can I compress a PDF with a form and still fill it in?',
+    a: 'Use lossless compression. Strong compression and page resizing flatten the page, so form fields and links are lost. If the portal needs an interactive form, keep it as a PDF with fields.',
+  },
+  {
+    q: 'Why is my 200 KB PDF still rejected?',
+    a: 'The portal may be checking page size, the number of pages, encryption, or a different KB definition. It may also reject scanned images that are too low-resolution. Check the exact error message, not just the file size.',
+  },
+  {
+    q: 'Does compressing a PDF remove pages?',
+    a: 'No. The tools keep every page. If the PDF is too large because of many pages, split it first or reduce the DPI more aggressively.',
+  },
+];
+
+const schema = [
+  articleSchema({
+    headline: 'How to compress a PDF to 200 KB',
+    description,
+    path: '/guides/compress-pdf-to-200kb/',
+    datePublished: published,
+    dateModified: modified,
+  }),
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Guides', path: '/guides/' },
+    { name: 'Compress a PDF to 200 KB', path: '/guides/compress-pdf-to-200kb/' },
+  ]),
+  howToSchema({
+    name: 'How to compress a PDF to 200 KB',
+    description: 'Reduce a PDF below a 200 KB upload limit without uploading it to a server.',
+    steps: [
+      { name: 'Add the PDF', text: 'Open the PDF tool and drop the file. It stays in your browser.' },
+      { name: 'Try lossless first', text: 'Lossless cleanup keeps text and forms intact and sometimes saves enough.' },
+      { name: 'Use strong compression', text: 'If the limit is tight, choose strong compression, 150 DPI, and a 200 KB target.' },
+      { name: 'Download and check', text: 'Open the result and confirm every page is readable before uploading.' },
+    ],
+  }),
+  faqSchema(faqs),
+];
+---
+
+<Base title={title} description={description} type="article" schema={schema} publishedTime={published} modifiedTime={modified}>
+  <article>
+    <header class="guide-head">
+      <div class="container">
+        <p class="eyebrow">PDF limits</p>
+        <h1>Compress a PDF to 200 KB.</h1>
+        <p class="lede">Most PDFs are large because of images, not text. Fix the right part and the file shrinks without turning into a blurry scan.</p>
+        <div class="guide-meta">
+          <span>Updated 30 November 2026</span>
+          <span>5 min read</span>
+          <span>How-to</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="container guide-body">
+      <div class="prose">
+        <p>
+          A PDF is a container. It can hold vector text, fonts, images, form fields, annotations, and embedded files.
+          When a portal says “under 200 KB”, it does not care which part is heavy. You have to find out.
+        </p>
+
+        <h2>Why PDFs get large</h2>
+        <ul>
+          <li><strong>Scanned pages</strong> — each page is a photo, often 1–5 MB. This is the most common cause.</li>
+          <li><strong>High-resolution images</strong> — a single 4000 px photo can be larger than the rest of the document.</li>
+          <li><strong>Embedded fonts</strong> — usually small, but a document with many fonts adds up.</li>
+          <li><strong>Unused objects</strong> — editing tools leave behind old data that is no longer displayed.</li>
+        </ul>
+        <p>
+          Text-only PDFs are usually small already. If a 10-page text document is 8 MB, something else is going on —
+          likely images or a scan.
+        </p>
+
+        <h2>Lossless vs strong</h2>
+        <p>
+          <strong>Lossless cleanup</strong> removes unused objects and compresses the file structure. Text stays
+          selectable, forms stay interactive, and nothing visible changes. It often saves 5–20%, but sometimes the file
+          is already optimized and nothing happens.
+        </p>
+        <p>
+          <strong>Strong compression</strong> renders every page to a JPEG image at a chosen DPI, then rebuilds the PDF.
+          This can shrink a scanned document dramatically. The trade-off: text becomes part of the image, so it is no
+          longer selectable, and form fields, links, and annotations are flattened.
+        </p>
+        <blockquote>
+          If the PDF contains a form you still need to fill in, do not use strong compression or page resizing. Use
+          lossless cleanup, or submit the original file.
+        </blockquote>
+
+        <h2>Do it in OnDiv</h2>
+        <ol>
+          <li>Open the <a href="/pdf/">PDF compressor</a>.</li>
+          <li>Add the PDF. The tool shows the page count and page size.</li>
+          <li>Try <strong>Lossless</strong> first. Download and check the size.</li>
+          <li>If it is still too big, switch to <strong>Strong</strong>, choose 150 DPI, set the target to 200 KB, and process.</li>
+          <li>Open the result and check every page before uploading.</li>
+        </ol>
+
+        <h2>Choosing a DPI</h2>
+        <div class="spec-table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>DPI</th>
+                <th>Best for</th>
+                <th>Trade-off</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">96</td><td>Very tight limits, screen-only reading</td><td>Text looks soft; small print may be hard to read</td></tr>
+              <tr><td class="mono">120</td><td>Small files with readable body text</td><td>Slight softness on detailed pages</td></tr>
+              <tr><td class="mono">150</td><td>The usual balance for forms and scans</td><td>Good readability, moderate size</td></tr>
+              <tr><td class="mono">200</td><td>Sharp scans, signatures, stamps</td><td>Larger files</td></tr>
+              <tr><td class="mono">300</td><td>Print quality</td><td>Usually too large for a 200 KB limit</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>If it is still over the limit</h2>
+        <ul>
+          <li><strong>Lower the DPI.</strong> Going from 150 to 120 can cut the image data substantially.</li>
+          <li><strong>Split the PDF.</strong> Many portals accept multiple files; compress each part separately.</li>
+          <li><strong>Remove full-page images.</strong> If the PDF is a scan, the images are the file. There is no way around compressing them.</li>
+          <li><strong>Check the page size.</strong> A huge custom page size costs more pixels. Resize to A4 first, then compress.</li>
+          <li><strong>Try a different source.</strong> If you have the original document, export a fresh PDF instead of compressing a screenshot-based one.</li>
+        </ul>
+
+        <h2>What not to do</h2>
+        <p>
+          Do not rename a .docx to .pdf, print a form to PDF at 600 DPI, or repeatedly re-compress an already compressed
+          scan. Each pass adds artifacts. Start from the best source you have and compress once.
+        </p>
+
+        <h2>Frequently asked</h2>
+        <div class="faq">
+          {faqs.map((faq) => (
+            <details>
+              <summary>{faq.q}</summary>
+              <div class="faq-body">{faq.a}</div>
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <aside class="guide-aside">
+        <h2>Use the tool</h2>
+        <div class="aside-card">
+          <p>Compress to a target KB or resize pages to A4. Batch mode included. Nothing is uploaded.</p>
+          <a class="btn btn-arrow" href="/pdf/">Open PDF tool</a>
+        </div>
+        <div class="aside-card">
+          <p>Need to change the page size instead?</p>
+          <a class="btn btn-secondary" href="/pdf/">Resize PDF pages</a>
+        </div>
+        <div class="aside-card">
+          <p>More guides</p>
+          <a class="btn btn-ghost" href="/guides/passport-photo-size/">Passport photo sizes →</a>
+          <a class="btn btn-ghost" href="/guides/resize-image-to-100kb/">Resize an image to 100 KB →</a>
+        </div>
+      </aside>
+    </div>
+  </article>
+</Base>

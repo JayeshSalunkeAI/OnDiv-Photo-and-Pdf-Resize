@@ -1,0 +1,93 @@
+---
+import Base from '../layouts/Base.astro';
+import { breadcrumbSchema } from '../lib/seo';
+
+const title = 'About OnDiv — Browser-Only Photo & PDF Tools';
+const description =
+  'Why OnDiv exists: free, precise, browser-only tools for the photos and PDFs that government forms ask for.';
+
+const schema = [
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'About', path: '/about/' },
+  ]),
+];
+---
+
+<Base title={title} description={description} schema={schema}>
+  <section class="guide-head">
+    <div class="container">
+      <p class="eyebrow">About</p>
+      <h1>Small tools for boring, important files.</h1>
+      <p class="lede">OnDiv exists because a passport photo should not require a subscription, an account, or uploading your face to a stranger’s server.</p>
+    </div>
+  </section>
+
+  <div class="container guide-body">
+    <div class="prose">
+      <p>
+        Most online file tools are built around a simple trick: make the useful part paid. The upload is free, the
+        preview is free, and the download has a watermark, a queue, or a file-size limit until you subscribe.
+      </p>
+      <p>
+        Modern browsers can do the work themselves. Canvas, WebAssembly, and a few well-made libraries can resize a
+        photo, compress a PDF, and build a print-ready sheet without a server. OnDiv is a collection of those tools,
+        kept deliberately small.
+      </p>
+
+      <h2>What “browser-only” means here</h2>
+      <p>
+        Your files are read into browser memory, processed in the tab, and written back as a download. There is no
+        upload endpoint. If you open the network panel while processing a photo, you will not see the file leave your
+        machine.
+      </p>
+      <p>
+        The background-removal model is the one exception to “no downloads”: the model file is fetched from OnDiv’s
+        static assets the first time you use it, then cached by your browser. The photo itself is still processed
+        locally.
+      </p>
+
+      <h2>What OnDiv is not</h2>
+      <p>
+        It is not a replacement for a professional print shop, a legal advisor, or the instructions on your specific
+        form. Photo rules change. Always confirm the exact size, background, and file limit with the authority that
+        issued the form.
+      </p>
+
+      <h2>Why these tools</h2>
+      <p>
+        The first tool was a one-div PDF editor. The lesson was simple: a lot of “software” is a thin interface over
+        something the browser can already do. OnDiv continues that idea with the files people actually struggle to
+        upload — ID photos and PDFs with arbitrary size limits.
+      </p>
+
+      <h2>How it is built</h2>
+      <p>
+        The site is static HTML generated with Astro. Image resizing uses Pica (WebAssembly). PDF work uses pdf-lib and
+        PDF.js. Background replacement uses MediaPipe’s selfie segmentation model, running on-device. There is no
+        database, no login, and no file storage.
+      </p>
+      <p>
+        Questions or a bug? Open an issue on the project’s GitHub repository.
+      </p>
+
+      <p><a class="btn btn-arrow" href="/photo/">Try the photo tool</a></p>
+    </div>
+
+    <aside class="guide-aside">
+      <h2>Read more</h2>
+      <div class="aside-card">
+        <p>How OnDiv handles your files.</p>
+        <a class="btn btn-secondary" href="/privacy/">Privacy</a>
+      </div>
+      <div class="aside-card">
+        <p>The rules for using the tools.</p>
+        <a class="btn btn-secondary" href="/terms/">Terms</a>
+      </div>
+      <div class="aside-card">
+        <p>Practical size and compression guides.</p>
+        <a class="btn btn-secondary" href="/guides/">Guides</a>
+      </div>
+    </aside>
+  </div>
+</Base>

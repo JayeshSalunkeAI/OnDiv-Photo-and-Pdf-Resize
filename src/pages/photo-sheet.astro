@@ -1,0 +1,281 @@
+---
+import Base from '../layouts/Base.astro';
+import { breadcrumbSchema, faqSchema, howToSchema, webAppSchema } from '../lib/seo';
+
+const title = 'Printable Passport Photo Sheet (PDF) — OnDiv';
+const description =
+  'Tile passport, visa, or ID photos on an A4 or Letter sheet with cut marks. Print at home, cut, and attach. Free, browser-only, no upload.';
+
+const faqs = [
+  {
+    q: 'What is a photo sheet?',
+    a: 'A single PDF page containing several copies of an ID photo at the correct physical size, usually with crop marks. Print it on photo paper, cut along the marks, and use the photos on forms or applications.',
+  },
+  {
+    q: 'Will the printed size be exact?',
+    a: 'The PDF uses exact millimetre dimensions, but your printer must print at 100% or “actual size”. Disable “fit to page” or “scale to fit” in the print dialog, otherwise the photos will be slightly wrong.',
+  },
+  {
+    q: 'Which paper should I use?',
+    a: 'Photo paper gives the best result. Plain paper works for drafts. Print at the highest quality your printer offers, and let the ink dry before cutting.',
+  },
+  {
+    q: 'How do I cut the photos out?',
+    a: 'Use the corner marks as guides. A craft knife and steel ruler give clean edges; scissors are fine for a quick job. Cut just inside or outside the mark consistently for every photo.',
+  },
+  {
+    q: 'Can I put different photos on one sheet?',
+    a: 'Yes. Add multiple photos and they will be placed in order. Turn on “Fill the page” to repeat the set until the sheet is full.',
+  },
+];
+
+const schema = [
+  webAppSchema({
+    name: 'OnDiv Printable Photo Sheet',
+    description,
+    path: '/photo-sheet/',
+    features: [
+      'Exact passport, visa, and ID photo sizes',
+      'A4, Letter, 4 × 6 in, and 5 × 7 in sheets',
+      'Cut marks and custom margins',
+      'White, blue, grey, or custom background',
+    ],
+  }),
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Photo sheet', path: '/photo-sheet/' },
+  ]),
+  faqSchema(faqs),
+  howToSchema({
+    name: 'How to print passport photos at home',
+    description: 'Create a print-ready photo sheet with exact dimensions and cut marks.',
+    steps: [
+      { name: 'Add photos', text: 'Drop one or more portrait photos into the tool.' },
+      { name: 'Choose the photo size', text: 'Select passport 35 × 45 mm, US 2 × 2 in, ID 25 × 35 mm, or a custom size.' },
+      { name: 'Choose the sheet', text: 'Pick A4, Letter, 4 × 6 in, or 5 × 7 in, then set the margin and gap.' },
+      { name: 'Generate and print', text: 'Download the PDF and print at 100% or actual size. Cut along the marks.' },
+    ],
+  }),
+];
+---
+
+<Base title={title} description={description} schema={schema}>
+  <section class="tool-head">
+    <div class="container">
+      <div class="tool-head-row">
+        <div>
+          <p class="eyebrow">Photo sheet / 03</p>
+          <h1>Print passport photos<br />on one sheet.</h1>
+          <p>Exact photo sizes, cut marks, and a print-ready PDF. Stop paying a shop for something your printer can do.</p>
+        </div>
+        <div class="head-meta">
+          <span class="tag">A4 · Letter · 4×6</span>
+          <span class="tag">Cut marks</span>
+          <span class="tag">No upload</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="tool-body">
+    <div class="container">
+      <div class="tool-layout">
+        <section class="panel" aria-labelledby="sheet-files-heading">
+          <div class="panel-head">
+            <span class="step">01</span>
+            <h2 id="sheet-files-heading">Add photos</h2>
+            <span class="file-count" id="sheet-count">0 files</span>
+          </div>
+          <div class="panel-body">
+            <label class="dropzone" id="sheet-dropzone" for="sheet-input">
+              <svg class="dz-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <rect x="4.5" y="6.5" width="23" height="19" rx="1.5" stroke="currentColor" stroke-width="1.6"></rect>
+                <circle cx="11" cy="13" r="2.2" stroke="currentColor" stroke-width="1.6"></circle>
+                <path d="m5 23 6.5-7 5 5 4-4 6.5 6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+              </svg>
+              <strong>Drop photos here, or click to browse</strong>
+              <span>One photo is enough. Add several to mix them on a sheet.</span>
+              <span class="dz-formats">Processed locally · nothing uploaded</span>
+            </label>
+            <input class="sr-only" id="sheet-input" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+            <p class="hint" id="sheet-empty">No photos yet. The preview below will show the layout.</p>
+            <ul class="file-list" id="sheet-list" aria-live="polite"></ul>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="sheet-settings-heading">
+          <div class="panel-head">
+            <span class="step">02</span>
+            <h2 id="sheet-settings-heading">Build the sheet</h2>
+          </div>
+          <div class="panel-body">
+            <div class="field">
+              <label for="sheet-photo-preset">Photo size</label>
+              <select class="select" id="sheet-photo-preset">
+                <option value="passport" selected>Passport — 35 × 45 mm</option>
+                <option value="us">US passport / visa — 2 × 2 in</option>
+                <option value="id">ID card — 25 × 35 mm</option>
+                <option value="custom">Custom size</option>
+              </select>
+            </div>
+
+            <div class="field hidden" id="sheet-custom-wrap">
+              <span class="field-label">Custom photo size</span>
+              <div class="field-row">
+                <input class="input" id="sheet-photo-width" type="number" min="5" step="any" value="35" aria-label="Photo width" />
+                <input class="input" id="sheet-photo-height" type="number" min="5" step="any" value="45" aria-label="Photo height" />
+                <select class="select" id="sheet-photo-unit" aria-label="Photo unit">
+                  <option value="mm">mm</option>
+                  <option value="in">in</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="sheet-page-size">Sheet size</label>
+              <select class="select" id="sheet-page-size">
+                <option value="a4" selected>A4 — 210 × 297 mm</option>
+                <option value="letter">Letter — 8.5 × 11 in</option>
+                <option value="photo4x6">4 × 6 in</option>
+                <option value="photo5x7">5 × 7 in</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Orientation</span>
+              <div class="segmented" id="sheet-orientation" role="group" aria-label="Sheet orientation">
+                <button type="button" data-sheet-orientation="portrait" aria-pressed="true">Portrait</button>
+                <button type="button" data-sheet-orientation="landscape" aria-pressed="false">Landscape</button>
+              </div>
+            </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="sheet-margin">Margin</label>
+                <div class="field-row">
+                  <input class="input" id="sheet-margin" type="number" min="0" max="40" step="1" value="10" />
+                  <span class="hint">mm</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="sheet-gap">Gap</label>
+                <div class="field-row">
+                  <input class="input" id="sheet-gap" type="number" min="0" max="20" step="1" value="4" />
+                  <span class="hint">mm</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Background</span>
+              <div class="swatches" id="sheet-bg-swatches" role="group" aria-label="Sheet background colour">
+                <button class="swatch" type="button" data-bg="#ffffff" aria-label="White" aria-pressed="true"></button>
+                <button class="swatch" type="button" data-bg="#dbe7f5" aria-label="Light blue" aria-pressed="false"></button>
+                <button class="swatch" type="button" data-bg="#d9d9d6" aria-label="Grey" aria-pressed="false"></button>
+                <button class="swatch" type="button" data-bg="custom" aria-label="Custom colour" aria-pressed="false"></button>
+                <input class="input swatch-color" id="sheet-custom-bg" type="color" value="#ffffff" aria-label="Custom background colour" />
+              </div>
+            </div>
+
+            <div class="field stack-sm">
+              <label class="check-row">
+                <input type="checkbox" id="sheet-cut-marks" checked />
+                <span>Add corner cut marks</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="sheet-fill-page" checked />
+                <span>Fill the page with copies</span>
+              </label>
+            </div>
+
+            <div class="notice">
+              <span id="sheet-summary">A4 · 4 × 5 photos · 20 per page</span>
+            </div>
+
+            <button class="btn btn-primary btn-block" id="sheet-generate" type="button">Generate PDF</button>
+
+            <div class="process-bar hidden" id="sheet-progress">
+              <div class="process-meta">
+                <span>Working</span>
+                <span id="sheet-progress-text">Starting…</span>
+              </div>
+              <div class="progress"><div class="progress-bar" id="sheet-progress-bar"></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel mt-24" aria-labelledby="sheet-preview-heading">
+        <div class="panel-head">
+          <span class="step">03</span>
+          <h2 id="sheet-preview-heading">Preview</h2>
+          <span class="panel-note" id="sheet-preview-note">First page</span>
+        </div>
+        <div class="panel-body">
+          <div class="preview-wrap">
+            <canvas id="sheet-preview" width="630" height="891" aria-label="Photo sheet preview"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="results hidden" id="sheet-result" aria-labelledby="sheet-result-heading">
+        <div class="results-head">
+          <h2 id="sheet-result-heading">Your PDF is ready</h2>
+          <div class="results-actions">
+            <button class="btn btn-secondary btn-small" id="sheet-clear-result" type="button">Clear</button>
+            <button class="btn btn-small" id="sheet-download" type="button">Download PDF</button>
+          </div>
+        </div>
+        <div class="result-list" id="sheet-result-list"></div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="sheet-how-heading">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Printing</p>
+            <h2 id="sheet-how-heading">The 100% rule.</h2>
+          </div>
+          <p>Most home printers quietly shrink pages to fit. That ruins the exact photo size.</p>
+        </div>
+        <div class="feature-grid">
+          <div class="feature">
+            <span class="num">01</span>
+            <h3>Actual size only</h3>
+            <p>In the print dialog, choose 100% or “Actual size”. Never “Fit to page”. Check the preview ruler if your printer has one.</p>
+          </div>
+          <div class="feature">
+            <span class="num">02</span>
+            <h3>Photo paper</h3>
+            <p>Use glossy or matte photo paper for the final copy. Plain paper is fine for a sizing test before you commit.</p>
+          </div>
+          <div class="feature">
+            <span class="num">03</span>
+            <h3>Cut consistently</h3>
+            <p>Cut along the same side of the marks for every photo. A steel ruler and craft knife give the cleanest edges.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="sheet-faq-heading">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Questions</p>
+            <h2 id="sheet-faq-heading">Before you print.</h2>
+          </div>
+        </div>
+        <div class="faq">
+          {faqs.map((faq) => (
+            <details>
+              <summary>{faq.q}</summary>
+              <div class="faq-body">{faq.a}</div>
+            </details>
+          ))}
+        </div>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/photosheet';
+</script>

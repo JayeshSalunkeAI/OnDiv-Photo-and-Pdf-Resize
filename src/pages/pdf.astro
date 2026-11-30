@@ -1,0 +1,324 @@
+---
+import Base from '../layouts/Base.astro';
+import { PAGE_SIZES } from '../lib/site';
+import { breadcrumbSchema, faqSchema, howToSchema, webAppSchema } from '../lib/seo';
+
+const title = 'PDF Compressor & Page Resizer — OnDiv';
+const description =
+  'Compress a PDF to a target KB or resize pages to A4, Letter, A5, or a custom size. Batch mode, no upload, no account. Free and private.';
+
+const faqs = [
+  {
+    q: 'Is my PDF uploaded to a server?',
+    a: 'No. OnDiv reads and rewrites the PDF in your browser. The file is never sent anywhere, which matters for bank statements, certificates, and identity documents.',
+  },
+  {
+    q: 'What is the difference between lossless and strong compression?',
+    a: 'Lossless cleanup removes unused objects and compresses the PDF structure. Text stays selectable and form fields are kept. Strong compression renders each page as a JPEG image, which can shrink scanned PDFs dramatically but makes text non-selectable and flattens forms.',
+  },
+  {
+    q: 'Why can’t it always reach the target size?',
+    a: 'A PDF has fixed content. If the target is extremely small, the tool lowers JPEG quality and, if needed, reports the smallest output it can produce. Lowering the DPI is the next step. Splitting a huge document also helps.',
+  },
+  {
+    q: 'Does resizing a PDF keep it editable?',
+    a: 'No. Resizing rebuilds the pages visually, so form fields, links, and annotations are flattened. Use the compression tool if you need to keep interactive fields.',
+  },
+  {
+    q: 'Can I process several PDFs at once?',
+    a: 'Yes. Add multiple PDFs, choose one recipe, and download each result or a ZIP containing all of them.',
+  },
+];
+
+const schema = [
+  webAppSchema({
+    name: 'OnDiv PDF Compressor & Resizer',
+    description,
+    path: '/pdf/',
+    features: [
+      'Compress a PDF to a target KB limit',
+      'Lossless cleanup or strong image compression',
+      'Resize pages to A4, Letter, A5, Legal, photo sizes, or custom dimensions',
+      'Batch process multiple PDFs',
+    ],
+  }),
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'PDF tool', path: '/pdf/' },
+  ]),
+  faqSchema(faqs),
+  howToSchema({
+    name: 'How to compress or resize a PDF for an online form',
+    description: 'Reduce a PDF below an upload limit or change its page size without uploading it.',
+    steps: [
+      { name: 'Add the PDF', text: 'Drop one or more PDFs into the tool. They stay in your browser.' },
+      { name: 'Choose compress or resize', text: 'Compress to a target KB, or change the page size to A4, Letter, or a custom dimension.' },
+      { name: 'Process and download', text: 'Run the batch and download the results individually or as a ZIP.' },
+    ],
+  }),
+];
+---
+
+<Base title={title} description={description} schema={schema}>
+  <section class="tool-head">
+    <div class="container">
+      <div class="tool-head-row">
+        <div>
+          <p class="eyebrow">PDF tool / 02</p>
+          <h1>Shrink a PDF. Or change<br />its page size.</h1>
+          <p>Hit a portal’s file limit or turn a strange page size into A4. Batch mode included. The document never leaves your browser.</p>
+        </div>
+        <div class="head-meta">
+          <span class="tag">PDF only</span>
+          <span class="tag">Batch ready</span>
+          <span class="tag">No upload</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="tool-body">
+    <div class="container">
+      <div class="tool-layout">
+        <section class="panel" aria-labelledby="pdf-files-heading">
+          <div class="panel-head">
+            <span class="step">01</span>
+            <h2 id="pdf-files-heading">Add PDFs</h2>
+            <span class="file-count" id="pdf-count">0 files</span>
+          </div>
+          <div class="panel-body">
+            <label class="dropzone" id="pdf-dropzone" for="pdf-input">
+              <svg class="dz-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <path d="M8 4.5h11l5 5v18H8v-23Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+                <path d="M19 4.5v5h5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+                <path d="M11.5 17h9M11.5 21h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+              </svg>
+              <strong>Drop PDFs here, or click to browse</strong>
+              <span>One file or a batch. Encrypted PDFs are not supported.</span>
+              <span class="dz-formats">Processed locally · nothing uploaded</span>
+            </label>
+            <input class="sr-only" id="pdf-input" type="file" accept="application/pdf,.pdf" multiple />
+            <p class="hint" id="pdf-empty">No PDFs yet. Page count and size will appear here.</p>
+            <ul class="file-list" id="pdf-list" aria-live="polite"></ul>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="pdf-settings-heading">
+          <div class="panel-head">
+            <span class="step">02</span>
+            <h2 id="pdf-settings-heading">Choose an action</h2>
+            <span class="panel-note">One recipe for all</span>
+          </div>
+          <div class="panel-body">
+            <div class="field">
+              <div class="segmented" id="pdf-mode" role="group" aria-label="PDF action">
+                <button type="button" data-pdf-mode="compress" aria-pressed="true">Compress</button>
+                <button type="button" data-pdf-mode="resize" aria-pressed="false">Resize pages</button>
+              </div>
+            </div>
+
+            <div id="pdf-compress-settings">
+              <div class="field">
+                <span class="field-label">Compression method</span>
+                <div class="segmented" id="pdf-compression" role="group" aria-label="Compression method">
+                  <button type="button" data-compression="lossless" aria-pressed="false">Lossless</button>
+                  <button type="button" data-compression="strong" aria-pressed="true">Strong</button>
+                </div>
+              </div>
+
+              <div class="notice notice--info" id="pdf-lossless-note" style="display:none">
+                <span><strong>Lossless cleanup</strong> keeps text selectable and form fields intact. It usually saves 5–20%, and sometimes nothing at all.</span>
+              </div>
+
+              <div id="pdf-strong-settings">
+                <div class="field">
+                  <span class="field-label">Render resolution</span>
+                  <select class="select" id="pdf-dpi">
+                    <option value="96">96 DPI — smallest</option>
+                    <option value="120">120 DPI — small</option>
+                    <option value="150" selected>150 DPI — balanced</option>
+                    <option value="200">200 DPI — sharp</option>
+                    <option value="300">300 DPI — print quality</option>
+                  </select>
+                  <p class="hint">Lower DPI means smaller files but softer scanned text.</p>
+                </div>
+
+                <div class="field">
+                  <span class="field-label">File size</span>
+                  <div class="segmented" id="pdf-size-mode" role="group" aria-label="PDF file size mode">
+                    <button type="button" data-pdf-size-mode="target" aria-pressed="true">Target KB</button>
+                    <button type="button" data-pdf-size-mode="quality" aria-pressed="false">Quality</button>
+                  </div>
+                  <div class="field-row mt-8" id="pdf-target-wrap">
+                    <input class="input" id="pdf-target-kb" type="number" min="10" step="10" value="200" aria-label="Maximum PDF size in KB" />
+                    <span class="hint">KB maximum</span>
+                  </div>
+                  <div class="mt-8 hidden" id="pdf-quality-wrap">
+                    <input class="input" id="pdf-quality" type="range" min="20" max="100" step="1" value="80" aria-label="PDF page quality" />
+                    <p class="hint">Quality <span id="pdf-quality-value">80</span>% · higher means sharper and larger</p>
+                  </div>
+                </div>
+
+                <div class="notice notice--warn">
+                  <span><strong>Strong compression rasterises pages.</strong> Text will not be selectable, and forms or links are flattened. Use lossless if that matters.</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="pdf-resize-settings" class="hidden">
+              <div class="field">
+                <label for="pdf-page-size">New page size</label>
+                <select class="select" id="pdf-page-size">
+                  <option value="original">Keep original</option>
+                  <option value="a4" selected>A4 — 210 × 297 mm</option>
+                  <option value="letter">Letter — 8.5 × 11 in</option>
+                  <option value="a5">A5 — 148 × 210 mm</option>
+                  <option value="legal">Legal — 8.5 × 14 in</option>
+                  <option value="photo4x6">4 × 6 in</option>
+                  <option value="photo5x7">5 × 7 in</option>
+                  <option value="custom">Custom size</option>
+                </select>
+              </div>
+
+              <div class="field hidden" id="pdf-custom-wrap">
+                <span class="field-label">Custom page size</span>
+                <div class="field-row">
+                  <input class="input" id="pdf-custom-width" type="number" min="1" step="any" value="210" aria-label="Custom page width" />
+                  <input class="input" id="pdf-custom-height" type="number" min="1" step="any" value="297" aria-label="Custom page height" />
+                  <select class="select" id="pdf-custom-unit" aria-label="Custom page unit">
+                    <option value="mm">mm</option>
+                    <option value="in">in</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <span class="field-label">Orientation</span>
+                <div class="segmented" id="pdf-orientation" role="group" aria-label="Page orientation">
+                  <button type="button" data-orientation="auto" aria-pressed="true">Auto</button>
+                  <button type="button" data-orientation="portrait" aria-pressed="false">Portrait</button>
+                  <button type="button" data-orientation="landscape" aria-pressed="false">Landscape</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <span class="field-label">Scaling</span>
+                <div class="segmented" id="pdf-fit" role="group" aria-label="Page scaling">
+                  <button type="button" data-fit="fit" aria-pressed="true">Fit inside</button>
+                  <button type="button" data-fit="stretch" aria-pressed="false">Stretch</button>
+                </div>
+                <p class="hint">Fit keeps the aspect ratio and adds margins. Stretch fills the page and can distort content.</p>
+              </div>
+
+              <div class="notice notice--warn">
+                <span><strong>Resizing flattens the page.</strong> Form fields, links, and annotations are not preserved. Compress instead if you need an interactive form.</span>
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-block" id="pdf-process" type="button">Compress PDFs</button>
+
+            <div class="process-bar hidden" id="pdf-progress">
+              <div class="process-meta">
+                <span>Working</span>
+                <span id="pdf-progress-text">Starting…</span>
+              </div>
+              <div class="progress"><div class="progress-bar" id="pdf-progress-bar"></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="results hidden" id="pdf-results" aria-labelledby="pdf-results-heading">
+        <div class="results-head">
+          <h2 id="pdf-results-heading">Results <span class="mono small muted" id="pdf-results-count"></span></h2>
+          <div class="results-actions">
+            <button class="btn btn-secondary btn-small" id="pdf-clear-results" type="button">Clear</button>
+            <button class="btn btn-small" id="pdf-download-all" type="button">Download all (.zip)</button>
+          </div>
+        </div>
+        <div class="result-list" id="pdf-results-list"></div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="pdf-how-heading">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">The process</p>
+            <h2 id="pdf-how-heading">Pick the smallest change that works.</h2>
+          </div>
+          <p>Try lossless first. Use strong compression only when the portal insists on a tiny file.</p>
+        </div>
+        <div class="feature-grid">
+          <div class="feature">
+            <span class="num">01</span>
+            <h3>Lossless first</h3>
+            <p>Good for text PDFs, certificates, and forms you may need to edit later. No visible quality loss.</p>
+          </div>
+          <div class="feature">
+            <span class="num">02</span>
+            <h3>Strong for scans</h3>
+            <p>Scanned documents are just big images. Rasterising them at 150 DPI is often the only way to get under 200 KB.</p>
+          </div>
+          <div class="feature">
+            <span class="num">03</span>
+            <h3>Resize, then check</h3>
+            <p>Changing the page size rebuilds the page. Open the result before submitting it, especially if it contains a form.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="pdf-sizes-heading">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Reference</p>
+            <h2 id="pdf-sizes-heading">Page sizes in millimetres.</h2>
+          </div>
+          <p>Most government portals want A4. Some photo forms want 4 × 6 in or a custom page.</p>
+        </div>
+        <div class="spec-table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Width</th>
+                <th>Height</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(PAGE_SIZES).map(([key, size]) => (
+                <tr>
+                  <td>{size.name}</td>
+                  <td class="mono">{size.w} mm</td>
+                  <td class="mono">{size.h} mm</td>
+                  <td>{key === 'a4' ? 'Most common form size' : key === 'letter' ? 'US standard' : key.startsWith('photo') ? 'Photo printing' : 'Common document size'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="hint mt-12">Need a smaller file? Read <a href="/guides/compress-pdf-to-200kb/">how to compress a PDF to 200 KB</a>.</p>
+      </section>
+
+      <section class="section-tight" aria-labelledby="pdf-faq-heading">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Questions</p>
+            <h2 id="pdf-faq-heading">Before you compress.</h2>
+          </div>
+        </div>
+        <div class="faq">
+          {faqs.map((faq) => (
+            <details>
+              <summary>{faq.q}</summary>
+              <div class="faq-body">{faq.a}</div>
+            </details>
+          ))}
+        </div>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/pdf';
+</script>

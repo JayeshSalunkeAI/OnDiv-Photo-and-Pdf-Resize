@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+
+const title = 'Page Not Found — OnDiv';
+const description = 'That page does not exist. The photo, PDF, and photo sheet tools are still here.';
+---
+
+<Base title={title} description={description} noindex>
+  <section class="guide-head">
+    <div class="container">
+      <p class="eyebrow">404</p>
+      <h1>That page is not in the form.</h1>
+      <p class="lede">The link may be old, or the page may have moved. The tools are still where you left them.</p>
+      <div class="hero-actions">
+        <a class="btn btn-arrow" href="/">Go home</a>
+        <a class="btn btn-secondary" href="/photo/">Resize a photo</a>
+        <a class="btn btn-secondary" href="/pdf/">Compress a PDF</a>
+      </div>
+    </div>
+  </section>
+</Base>

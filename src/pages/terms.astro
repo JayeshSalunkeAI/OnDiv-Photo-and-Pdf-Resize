@@ -1,0 +1,83 @@
+---
+import Base from '../layouts/Base.astro';
+import { breadcrumbSchema } from '../lib/seo';
+
+const title = 'Terms of Use — OnDiv';
+const description = 'The simple terms for using OnDiv’s free browser-based photo and PDF tools.';
+
+const schema = [
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Terms', path: '/terms/' },
+  ]),
+];
+---
+
+<Base title={title} description={description} schema={schema}>
+  <section class="guide-head">
+    <div class="container">
+      <p class="eyebrow">Terms</p>
+      <h1>Free tools, sensible rules.</h1>
+      <p class="lede">OnDiv is provided as-is. You are responsible for checking that the output meets the requirements of the form you are submitting.</p>
+      <div class="guide-meta">
+        <span>Last updated 30 November 2026</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="container guide-body">
+    <div class="prose">
+      <h2>Use of the service</h2>
+      <p>
+        You may use OnDiv for personal or commercial document preparation. You may not use it to process material you
+        do not have the right to use, to break the law, or to attack the service or other users.
+      </p>
+
+      <h2>No professional advice</h2>
+      <p>
+        Photo sizes, background rules, and document requirements vary by authority and can change. OnDiv provides
+        tools, not legal, immigration, or compliance advice. Always confirm the current requirement with the issuing
+        authority before submitting a file.
+      </p>
+
+      <h2>No warranty</h2>
+      <p>
+        The tools are provided “as is”, without warranties of any kind. Processing happens on your device, and results
+        depend on your browser, hardware, and the source file. OnDiv does not guarantee that a particular file will be
+        accepted by a third-party portal.
+      </p>
+
+      <h2>Limitation of liability</h2>
+      <p>
+        To the maximum extent permitted by law, OnDiv is not liable for indirect or consequential losses arising from
+        use of the tools, including a rejected application or a missed deadline.
+      </p>
+
+      <h2>Open-source components</h2>
+      <p>
+        The site uses open-source libraries under their respective licences. Their licence terms continue to apply to
+        those components.
+      </p>
+
+      <h2>Changes</h2>
+      <p>
+        These terms may be updated as the site changes. The date at the top of this page shows the latest revision.
+      </p>
+
+      <h2>Contact</h2>
+      <p>For questions, open an issue on the project’s GitHub repository.</p>
+    </div>
+
+    <aside class="guide-aside">
+      <h2>Related</h2>
+      <div class="aside-card">
+        <p>What happens to your files.</p>
+        <a class="btn btn-secondary" href="/privacy/">Privacy</a>
+      </div>
+      <div class="aside-card">
+        <p>How the tools work.</p>
+        <a class="btn btn-secondary" href="/about/">About</a>
+      </div>
+    </aside>
+  </div>
+</Base>

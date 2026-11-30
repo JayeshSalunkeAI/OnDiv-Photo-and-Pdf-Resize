@@ -1,0 +1,47 @@
+---
+import { SITE } from '../lib/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="/" aria-label="OnDiv home">
+          <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="25" height="25" rx="2.5" stroke="currentColor" stroke-width="2"></rect>
+            <path d="M8 7.5h5.2a6.5 6.5 0 0 1 0 13H8v-13Z" stroke="currentColor" stroke-width="2"></path>
+            <circle cx="20.5" cy="7.5" r="2.1" fill="#c8421f"></circle>
+          </svg>
+          <span class="brand-word">On<span>Div</span></span>
+        </a>
+        <p>Small, precise browser tools for the files government forms ask for. No account, no upload, no watermark.</p>
+      </div>
+
+      <div class="footer-col">
+        <h2>Tools</h2>
+        <ul>
+          <li><a href="/photo/">Photo resize &amp; compress</a></li>
+          <li><a href="/pdf/">PDF compress &amp; resize</a></li>
+          <li><a href="/photo-sheet/">Printable photo sheet</a></li>
+          <li><a href="/guides/">Guides</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h2>Site</h2>
+        <ul>
+          <li><a href="/about/">About</a></li>
+          <li><a href="/privacy/">Privacy</a></li>
+          <li><a href="/terms/">Terms</a></li>
+          <li><a href="/guides/">All guides</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© {year} {SITE.name}. Free to use.</span>
+      <span class="local-note">Files are processed on your device</span>
+    </div>
+  </div>
+</footer>

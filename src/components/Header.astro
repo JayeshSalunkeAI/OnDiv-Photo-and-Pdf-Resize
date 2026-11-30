@@ -1,0 +1,27 @@
+---
+import { NAV } from '../lib/site';
+
+const path = Astro.url.pathname;
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/" aria-label="OnDiv home">
+      <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="25" height="25" rx="2.5" stroke="currentColor" stroke-width="2"></rect>
+        <path d="M8 7.5h5.2a6.5 6.5 0 0 1 0 13H8v-13Z" stroke="currentColor" stroke-width="2"></path>
+        <circle cx="20.5" cy="7.5" r="2.1" fill="#c8421f"></circle>
+      </svg>
+      <span class="brand-word">On<span>Div</span></span>
+    </a>
+
+    <nav class="nav" aria-label="Main navigation">
+      {NAV.map((item) => (
+        <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a>
+      ))}
+    </nav>
+
+    <span class="header-badge">100% local</span>
+  </div>
+</header>

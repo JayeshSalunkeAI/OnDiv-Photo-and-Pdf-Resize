@@ -1,0 +1,563 @@
+import { Pica } from 'pica';
+import { bytesFromKB, clamp, extensionForMime, sanitizeFilename } from './utils';
+
+export type PhotoUnit = 'mm' | 'px' | 'in';
+export type PhotoMode = 'fit' | 'fill' | 'exact';
+export type PhotoFormat = 'image/jpeg' | 'image/png' | 'image/webp';
+export type SizeMode = 'target' | 'quality';
+
+export interface PhotoSettings {
+  width: number;
+  height: number;
+  unit: PhotoUnit;
+  dpi: number;
+  mode: PhotoMode;
+  format: PhotoFormat;
+  sizeMode: SizeMode;
+  targetKB: number;
+  quality: number;
+  background: string;
+  replaceBackground: boolean;
+  filenameSuffix?: string;
+}
+
+export interface PhotoResult {
+  id: string;
+  originalName: string;
+  outputName: string;
+  blob: Blob;
+  url: string;
+  width: number;
+  height: number;
+  bytes: number;
+  originalBytes: number;
+  warning?: string;
+}
+
+interface LoadedImage {
+  source: ImageBitmap | HTMLImageElement;
+  width: number;
+  height: number;
+  close: () => void;
+}
+
+let picaPromise: Promise<Pica> | null = null;
+
+async function getPica(): Promise<Pica> {
+  if (!picaPromise) {
+    picaPromise = (async () => {
+      const instance = new Pica({ features: ['wasm', 'js'] });
+      await instance.init();
+      return instance;
+    })().catch((error) => {
+      picaPromise = null;
+      throw error;
+    });
+  }
+  return picaPromise;
+}
+
+export function unitToPx(value: number, unit: PhotoUnit, dpi: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  if (unit === 'px') return value;
+  if (unit === 'mm') return (value * dpi) / 25.4;
+  if (unit === 'in') return value * dpi;
+  return value;
+}
+
+export function resolveDimensions(
+  settings: Pick<PhotoSettings, 'width' | 'height' | 'unit' | 'dpi'>,
+  sourceWidth: number,
+  sourceHeight: number,
+): { width: number; height: number; clamped: boolean } {
+  let width = unitToPx(settings.width, settings.unit, settings.dpi);
+  let height = unitToPx(settings.height, settings.unit, settings.dpi);
+
+  if (!width && !height) {
+    width = sourceWidth;
+    height = sourceHeight;
+  } else if (!width) {
+    width = (height * sourceWidth) / sourceHeight;
+  } else if (!height) {
+    height = (width * sourceHeight) / sourceWidth;
+  }
+
+  const maxSide = 10000;
+  const maxPixels = 60_000_000;
+  let clamped = false;
+
+  if (width > maxSide || height > maxSide || width * height > maxPixels) {
+    const scale = Math.min(maxSide / width, maxSide / height, Math.sqrt(maxPixels / (width * height)));
+    width *= scale;
+    height *= scale;
+    clamped = true;
+  }
+
+  return {
+    width: Math.max(1, Math.round(width)),
+    height: Math.max(1, Math.round(height)),
+    clamped,
+  };
+}
+
+async function loadImage(file: File): Promise<LoadedImage> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      return {
+        source: bitmap,
+        width: bitmap.width,
+        height: bitmap.height,
+        close: () => bitmap.close(),
+      };
+    } catch {
+      // Fall through to an <img> element.
+    }
+  }
+
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  image.decoding = 'async';
+  try {
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('Could not decode this image.'));
+      image.src = url;
+    });
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  }
+
+  return {
+    source: image,
+    width: image.naturalWidth || image.width,
+    height: image.naturalHeight || image.height,
+    close: () => URL.revokeObjectURL(url),
+  };
+}
+
+function drawSourceToCanvas(source: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
+  const maxSide = 8000;
+  const scale = Math.min(1, maxSide / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas is not available in this browser.');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+async function resizeCanvas(source: HTMLCanvasElement, width: number, height: number): Promise<HTMLCanvasElement> {
+  const target = document.createElement('canvas');
+  target.width = Math.max(1, Math.round(width));
+  target.height = Math.max(1, Math.round(height));
+  const ctx = target.getContext('2d');
+  if (!ctx) throw new Error('Canvas is not available in this browser.');
+
+  if (target.width === source.width && target.height === source.height) {
+    ctx.drawImage(source, 0, 0);
+    return target;
+  }
+
+  try {
+    const pica = await getPica();
+    await pica.resize(source, target, {
+      filter: 'lanczos3',
+      unsharpAmount: 72,
+      unsharpRadius: 0.55,
+      unsharpThreshold: 2,
+    });
+  } catch {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, 0, 0, target.width, target.height);
+  }
+
+  return target;
+}
+
+/* ---------------- Background replacement ---------------- */
+
+let segmenterPromise: Promise<unknown> | null = null;
+let segmenterLoaded = false;
+
+async function getSegmenter(onStatus?: (message: string) => void) {
+  if (!segmenterPromise) {
+    onStatus?.('Loading the background model — first run only');
+    segmenterPromise = (async () => {
+      const { FilesetResolver, ImageSegmenter } = await import('@mediapipe/tasks-vision');
+      const vision = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
+      const segmenter = await ImageSegmenter.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: '/models/selfie_segmenter.tflite',
+          delegate: 'CPU',
+        },
+        runningMode: 'IMAGE',
+        outputCategoryMask: true,
+        outputConfidenceMasks: false,
+      });
+      segmenterLoaded = true;
+      return segmenter;
+    })().catch((error) => {
+      segmenterPromise = null;
+      segmenterLoaded = false;
+      throw error;
+    });
+  }
+  return segmenterPromise as Promise<{
+    segment: (image: HTMLCanvasElement) => {
+      categoryMask?: {
+        width: number;
+        height: number;
+        getAsUint8Array: () => Uint8ClampedArray | Uint8Array;
+      };
+    };
+    getLabels: () => string[];
+    close: () => void;
+  }>;
+}
+
+function featherMask(alpha: Uint8ClampedArray, width: number, height: number, radius = 2): void {
+  if (radius <= 0) return;
+  const temp = new Uint8ClampedArray(alpha.length);
+  const diameter = radius * 2 + 1;
+
+  for (let y = 0; y < height; y += 1) {
+    let sum = 0;
+    for (let x = -radius; x <= radius; x += 1) {
+      sum += alpha[y * width + clamp(x, 0, width - 1)];
+    }
+    for (let x = 0; x < width; x += 1) {
+      temp[y * width + x] = sum / diameter;
+      const add = alpha[y * width + clamp(x + radius + 1, 0, width - 1)];
+      const remove = alpha[y * width + clamp(x - radius, 0, width - 1)];
+      sum += add - remove;
+    }
+  }
+
+  for (let x = 0; x < width; x += 1) {
+    let sum = 0;
+    for (let y = -radius; y <= radius; y += 1) {
+      sum += temp[clamp(y, 0, height - 1) * width + x];
+    }
+    for (let y = 0; y < height; y += 1) {
+      alpha[y * width + x] = sum / diameter;
+      const add = temp[clamp(y + radius + 1, 0, height - 1) * width + x];
+      const remove = temp[clamp(y - radius, 0, height - 1) * width + x];
+      sum += add - remove;
+    }
+  }
+}
+
+async function makePersonCanvas(
+  source: HTMLCanvasElement,
+  onStatus?: (message: string) => void,
+): Promise<{ canvas: HTMLCanvasElement | null; reason?: string }> {
+  try {
+    const segmenter = await getSegmenter(onStatus);
+    if (segmenterLoaded) onStatus?.('Removing the background');
+
+    const maxSide = 512;
+    const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
+    const input = document.createElement('canvas');
+    input.width = Math.max(1, Math.round(source.width * scale));
+    input.height = Math.max(1, Math.round(source.height * scale));
+    const inputCtx = input.getContext('2d');
+    if (!inputCtx) return { canvas: null, reason: 'Canvas is not available.' };
+    inputCtx.drawImage(source, 0, 0, input.width, input.height);
+
+    const result = segmenter.segment(input);
+    const mask = result.categoryMask;
+    if (!mask) return { canvas: null, reason: 'The model returned no mask.' };
+
+    const width = mask.width;
+    const height = mask.height;
+    const values = mask.getAsUint8Array();
+    const labels = segmenter.getLabels();
+    let personIndex = labels.findIndex((label) => /person|selfie|foreground|body|hair/i.test(label));
+    if (personIndex < 0) personIndex = labels.length > 1 ? 1 : 1;
+
+    let personPixels = 0;
+    for (let i = 0; i < values.length; i += 1) {
+      if (values[i] === personIndex) personPixels += 1;
+    }
+    const ratio = personPixels / Math.max(1, values.length);
+    if (ratio < 0.008 || ratio > 0.985) {
+      return {
+        canvas: null,
+        reason: ratio < 0.008 ? 'No person detected.' : 'The photo is already mostly foreground.',
+      };
+    }
+
+    const alpha = new Uint8ClampedArray(width * height);
+    for (let i = 0; i < values.length; i += 1) {
+      alpha[i] = values[i] === personIndex ? 255 : 0;
+    }
+    featherMask(alpha, width, height, 2);
+
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = width;
+    maskCanvas.height = height;
+    const maskCtx = maskCanvas.getContext('2d');
+    if (!maskCtx) return { canvas: null, reason: 'Canvas is not available.' };
+    const imageData = maskCtx.createImageData(width, height);
+    for (let i = 0; i < alpha.length; i += 1) {
+      const offset = i * 4;
+      imageData.data[offset] = 255;
+      imageData.data[offset + 1] = 255;
+      imageData.data[offset + 2] = 255;
+      imageData.data[offset + 3] = alpha[i];
+    }
+    maskCtx.putImageData(imageData, 0, 0);
+
+    const person = document.createElement('canvas');
+    person.width = source.width;
+    person.height = source.height;
+    const personCtx = person.getContext('2d');
+    if (!personCtx) return { canvas: null, reason: 'Canvas is not available.' };
+    personCtx.drawImage(source, 0, 0);
+    personCtx.globalCompositeOperation = 'destination-in';
+    personCtx.drawImage(maskCanvas, 0, 0, person.width, person.height);
+    personCtx.globalCompositeOperation = 'source-over';
+
+    return { canvas: person };
+  } catch (error) {
+    console.warn('[OnDiv] background removal failed', error);
+    return {
+      canvas: null,
+      reason: 'Background removal could not start. The colour only fills padding.',
+    };
+  }
+}
+
+/* ---------------- Encoding ---------------- */
+
+function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('The browser could not encode this image.'));
+      },
+      mime,
+      quality,
+    );
+  });
+}
+
+async function encodePhoto(
+  canvas: HTMLCanvasElement,
+  mime: PhotoFormat,
+  quality: number,
+  targetBytes: number,
+): Promise<{ blob: Blob; warning?: string }> {
+  if (mime === 'image/png') {
+    const blob = await canvasToBlob(canvas, mime);
+    return {
+      blob,
+      warning:
+        targetBytes > 0 && blob.size > targetBytes
+          ? 'PNG is lossless, so the target size could not be met. Use JPEG or WebP for a smaller file.'
+          : undefined,
+    };
+  }
+
+  if (targetBytes <= 0) {
+    return { blob: await canvasToBlob(canvas, mime, clamp(quality, 0.05, 1)) };
+  }
+
+  let low = 0.02;
+  let high = 0.98;
+  let best: Blob | null = null;
+
+  for (let i = 0; i < 10; i += 1) {
+    const mid = (low + high) / 2;
+    const candidate = await canvasToBlob(canvas, mime, mid);
+    if (candidate.size <= targetBytes) {
+      best = candidate;
+      low = mid;
+    } else {
+      high = mid;
+    }
+  }
+
+  if (!best) {
+    best = await canvasToBlob(canvas, mime, 0.02);
+    return {
+      blob: best,
+      warning: `Could not reach ${Math.round(targetBytes / 1024)} KB at this resolution. Reduce the pixel dimensions or choose WebP.`,
+    };
+  }
+
+  return { blob: best };
+}
+
+/* ---------------- Main ---------------- */
+
+export async function processPhoto(
+  file: File,
+  settings: PhotoSettings,
+  onStatus?: (message: string) => void,
+): Promise<PhotoResult> {
+  const loaded = await loadImage(file);
+  try {
+    if (!loaded.width || !loaded.height) throw new Error('The image has no readable dimensions.');
+
+    const source = drawSourceToCanvas(loaded.source, loaded.width, loaded.height);
+    const dimensions = resolveDimensions(settings, source.width, source.height);
+    let warning = dimensions.clamped
+      ? 'The requested size was very large, so it was capped for browser memory.'
+      : undefined;
+
+    let base = source;
+    if (settings.background !== 'original' && settings.replaceBackground) {
+      const person = await makePersonCanvas(source, onStatus);
+      if (person.canvas) {
+        base = person.canvas;
+      } else {
+        warning = person.reason ?? 'Background was not replaced; the colour only fills padding.';
+      }
+    }
+
+    const output = document.createElement('canvas');
+    output.width = dimensions.width;
+    output.height = dimensions.height;
+    const ctx = output.getContext('2d');
+    if (!ctx) throw new Error('Canvas is not available in this browser.');
+
+    const fill =
+      settings.background !== 'original'
+        ? settings.background
+        : settings.format === 'image/jpeg'
+          ? '#ffffff'
+          : null;
+
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fillRect(0, 0, output.width, output.height);
+    }
+
+    if (settings.mode === 'exact') {
+      const resized = await resizeCanvas(base, output.width, output.height);
+      ctx.drawImage(resized, 0, 0);
+    } else if (settings.mode === 'fill') {
+      const scale = Math.max(output.width / base.width, output.height / base.height);
+      const scaledWidth = Math.max(1, Math.round(base.width * scale));
+      const scaledHeight = Math.max(1, Math.round(base.height * scale));
+      const resized = await resizeCanvas(base, scaledWidth, scaledHeight);
+      ctx.drawImage(resized, (output.width - scaledWidth) / 2, (output.height - scaledHeight) / 2);
+    } else {
+      const scale = Math.min(output.width / base.width, output.height / base.height);
+      const scaledWidth = Math.max(1, Math.round(base.width * scale));
+      const scaledHeight = Math.max(1, Math.round(base.height * scale));
+      const resized = await resizeCanvas(base, scaledWidth, scaledHeight);
+      ctx.drawImage(resized, (output.width - scaledWidth) / 2, (output.height - scaledHeight) / 2);
+    }
+
+    onStatus?.('Compressing');
+    const targetBytes = settings.sizeMode === 'target' ? bytesFromKB(settings.targetKB) : 0;
+    const encoded = await encodePhoto(output, settings.format, settings.quality, targetBytes);
+    if (encoded.warning) warning = encoded.warning;
+
+    const extension = extensionForMime(settings.format);
+    const suffix = settings.filenameSuffix ? `-${settings.filenameSuffix}` : '';
+    const outputName = `${sanitizeFilename(file.name)}${suffix}.${extension}`;
+
+    return {
+      id: crypto.randomUUID(),
+      originalName: file.name,
+      outputName,
+      blob: encoded.blob,
+      url: URL.createObjectURL(encoded.blob),
+      width: output.width,
+      height: output.height,
+      bytes: encoded.blob.size,
+      originalBytes: file.size,
+      warning,
+    };
+  } finally {
+    loaded.close();
+  }
+}
+
+export async function preloadBackgroundModel(onStatus?: (message: string) => void): Promise<void> {
+  await getSegmenter(onStatus);
+}
+
+export interface JpegImage {
+  bytes: Uint8Array;
+  width: number;
+  height: number;
+}
+
+export async function imageFileToJpeg(
+  file: File,
+  options: {
+    background?: string;
+    maxSide?: number;
+    quality?: number;
+    aspect?: number;
+  } = {},
+): Promise<JpegImage> {
+  const loaded = await loadImage(file);
+  try {
+    const background = options.background ?? '#ffffff';
+    const maxSide = options.maxSide ?? 2400;
+    const quality = options.quality ?? 0.92;
+    let source = drawSourceToCanvas(loaded.source, loaded.width, loaded.height);
+
+    if (options.aspect && options.aspect > 0) {
+      const current = source.width / source.height;
+      const target = options.aspect;
+      if (Math.abs(current - target) > 0.001) {
+        const crop = document.createElement('canvas');
+        if (current > target) {
+          crop.width = Math.max(1, Math.round(source.height * target));
+          crop.height = source.height;
+        } else {
+          crop.width = source.width;
+          crop.height = Math.max(1, Math.round(source.width / target));
+        }
+        const cropCtx = crop.getContext('2d');
+        if (!cropCtx) throw new Error('Canvas is not available in this browser.');
+        cropCtx.drawImage(
+          source,
+          (source.width - crop.width) / 2,
+          (source.height - crop.height) / 2,
+          crop.width,
+          crop.height,
+          0,
+          0,
+          crop.width,
+          crop.height,
+        );
+        source = crop;
+      }
+    }
+
+    const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
+    const output = document.createElement('canvas');
+    output.width = Math.max(1, Math.round(source.width * scale));
+    output.height = Math.max(1, Math.round(source.height * scale));
+    const ctx = output.getContext('2d');
+    if (!ctx) throw new Error('Canvas is not available in this browser.');
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, output.width, output.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, 0, 0, output.width, output.height);
+
+    const blob = await canvasToBlob(output, 'image/jpeg', quality);
+    return {
+      bytes: new Uint8Array(await blob.arrayBuffer()),
+      width: output.width,
+      height: output.height,
+    };
+  } finally {
+    loaded.close();
+  }
+}
