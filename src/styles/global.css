@@ -14,7 +14,7 @@
   --faint: #9a9588;
   --line: #dcd6c8;
   --line-strong: #b8b1a1;
-  --accent: #c8421f;
+  --accent: #c23e1c;
   --accent-dark: #a83416;
   --accent-soft: #f6e3da;
   --ok: #23633d;
@@ -513,7 +513,7 @@ button {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.1em;
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .tool-card h3 {
@@ -891,7 +891,7 @@ button {
   font-size: 0.62rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--muted);
   margin-top: 4px;
 }
 

@@ -25,13 +25,13 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" vi
   <g transform="translate(78 72)">
     <rect x="0" y="0" width="34" height="34" rx="4" fill="none" stroke="#161613" stroke-width="2.4"/>
     <path d="M9 8h7a9 9 0 0 1 0 18H9V8Z" fill="none" stroke="#161613" stroke-width="2.4"/>
-    <circle cx="29" cy="8" r="3" fill="#c8421f"/>
+    <circle cx="29" cy="8" r="3" fill="#c23e1c"/>
     <text x="48" y="24" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#161613">OnDiv</text>
   </g>
   <text x="80" y="176" font-family="Arial, Helvetica, sans-serif" font-size="13" letter-spacing="3.5" fill="#6d6a60">PHOTO · PDF · PHOTO SHEET</text>
   <text x="76" y="268" font-family="Georgia, 'Times New Roman', serif" font-size="78" fill="#161613">Resize a photo.</text>
   <text x="76" y="350" font-family="Georgia, 'Times New Roman', serif" font-size="78" fill="#161613">Compress a PDF.</text>
-  <text x="76" y="432" font-family="Georgia, 'Times New Roman', serif" font-size="78" font-style="italic" fill="#c8421f">Keep it private.</text>
+  <text x="76" y="432" font-family="Georgia, 'Times New Roman', serif" font-size="78" font-style="italic" fill="#c23e1c">Keep it private.</text>
   <text x="80" y="512" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#3c3a34">Free, browser-only tools for the files government forms ask for.</text>
   <text x="80" y="548" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="2" fill="#6d6a60">ONDIV-TOOLS.PAGES.DEV</text>
 
@@ -41,7 +41,7 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" vi
     <circle cx="120" cy="120" r="46" fill="#d8d2c3"/>
     <path d="M120 74a46 46 0 0 1 46 46v40H74v-40a46 46 0 0 1 46-46Z" fill="#c9c2b0"/>
     <path d="M50 294c0-58 31-92 70-92s70 34 70 92" fill="#bdb5a2"/>
-    <g stroke="#c8421f" stroke-width="2" fill="none">
+    <g stroke="#c23e1c" stroke-width="2" fill="none">
       <path d="M-12 0h12M0 -12v12"/>
       <path d="M252 0h-12M240 -12v12"/>
       <path d="M-12 308h12M0 320v-12"/>

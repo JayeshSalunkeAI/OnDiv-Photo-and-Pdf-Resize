@@ -1,5 +1,7 @@
 # OnDiv — Photo & PDF Resize
 
+**Live:** [https://ondiv-tools.pages.dev](https://ondiv-tools.pages.dev)
+
 Free, browser-only tools for the files government forms ask for. Resize and compress photos to
 exact dimensions and KB limits, compress or resize PDFs, and build printable passport-photo sheets.
 No uploads, no accounts, no watermarks.
@@ -78,6 +80,18 @@ That command builds the site, generates image/PDF fixtures, starts `astro previe
 
 Run `npm test` after a build if the fixtures already exist.
 
+To verify the deployed site, including the real Cloudflare headers, CSP, PDF.js worker, and the
+on-device MediaPipe model:
+
+```bash
+npm run smoke:pages -- https://ondiv-tools.pages.dev
+npm run audit:live -- https://ondiv-tools.pages.dev
+```
+
+`smoke:pages` processes a photo, replaces its background, compresses a PDF, and builds a photo sheet
+in Chromium against the live URL. `audit:live` crawls every sitemap route, checks status codes,
+canonicals, `noindex` on the 404 page, internal links, and public assets.
+
 ## Project layout
 
 ```text
@@ -117,22 +131,28 @@ variable so canonicals, Open Graph URLs, JSON-LD, `robots.txt`, and the sitemap 
 ### Option B — GitHub Actions
 
 `.github/workflows/deploy.yml` builds, type-checks, runs Playwright, and deploys `dist/` to the
-`ondiv-tools` Pages project using Wrangler.
+`ondiv-tools` Pages project using Wrangler. The site is already deployed; the workflow is wired for
+automatic production deploys.
 
-Add these repository secrets:
+Add these repository secrets at
+[Settings → Secrets and variables → Actions](https://github.com/JayeshSalunkeAI/OnDiv-Photo-and-Pdf-Resize/settings/secrets/actions):
 
 | Secret | Where to get it |
 | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare dashboard → My Profile → API Tokens → Create Token → **Cloudflare Pages: Edit** |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare dashboard → Workers & Pages → Account ID |
 
-The first run creates the Pages project if it does not exist. To deploy manually:
+Until both secrets exist, the workflow still runs every check and skips deployment with a notice.
+Once they are added, the next push to `main` deploys automatically. To deploy manually:
 
 ```bash
 npm run build
-npx wrangler pages project create ondiv-tools --production-branch main
+npx wrangler pages project create ondiv-tools --production-branch main --force
 npx wrangler pages deploy dist --project-name ondiv-tools --branch main
 ```
+
+`--force` is only needed for the one-time project creation on Wrangler 4.169+, which otherwise
+delegates Pages projects to Workers.
 
 ### Headers and redirects
 

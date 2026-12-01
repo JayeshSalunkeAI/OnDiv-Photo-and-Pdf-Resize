@@ -16,6 +16,7 @@
     "test:e2e": "npm run build && npm run fixtures && playwright test",
     "test:ui": "playwright test --ui",
     "smoke:pages": "node scripts/smoke-csp.mjs",
+    "audit:live": "node scripts/live-audit.mjs",
     "deploy": "wrangler pages deploy dist --project-name ondiv-tools"
   },
   "dependencies": {
