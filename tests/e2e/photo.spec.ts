@@ -66,7 +66,7 @@ test.describe('photo tool', () => {
 
     await page.selectOption('#photo-preset', 'dl-photo');
     await expect(page.locator('#photo-output-dims')).toHaveText('420 × 525 px');
-    await expect(page.locator('#photo-kb-hint')).toHaveText('10–20 KB');
+    await expect(page.locator('#photo-kb-hint')).toHaveText('Max 20 KB');
 
     await page.selectOption('#photo-preset', 'gate-photo');
     await expect(page.locator('#photo-output-dims')).toHaveText('413 × 531 px');
@@ -75,6 +75,11 @@ test.describe('photo tool', () => {
     await page.selectOption('#photo-preset', 'aadhaar-photo');
     await expect(page.locator('#photo-target-wrap')).toBeHidden();
     await expect(page.locator('#photo-quality-wrap')).toBeVisible();
+
+    await page.selectOption('#photo-preset', 'voter-photo');
+    await expect(page.locator('#photo-output-dims')).toHaveText('413 × 531 px');
+    await expect(page.locator('#photo-target-wrap')).toBeHidden();
+    await expect(page.locator('#photo-preset-hint')).toContainText('ECI Form 6');
 
     await page.selectOption('#photo-preset', 'nta-signature');
     await expect(page.locator('#photo-width')).toHaveValue('');
