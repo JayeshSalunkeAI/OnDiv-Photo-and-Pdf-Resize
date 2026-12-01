@@ -1,6 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
-import { GUIDES, PHOTO_PRESETS, SITE } from '../lib/site';
+import {
+  GUIDES,
+  POPULAR_PRESETS,
+  SITE,
+  presetKbLabel,
+  presetPixelLabel,
+  presetSizeLabel,
+} from '../lib/site';
 import { faqSchema, websiteSchema } from '../lib/seo';
 
 const faqs = [
@@ -13,8 +20,12 @@ const faqs = [
     a: 'No. Files are read, resized, compressed, and written inside your browser. They are never sent to OnDiv or any third party. You can verify this in your browser’s network tab.',
   },
   {
+    q: 'Which exam and ID presets are included?',
+    a: 'MPSC photo and signature, GATE 2026 photo and signature, UPSC photo and triple signature, SSC signature, NTA NEET/JEE photo and signature, IBPS/SBI photo and signature, Aadhaar printed photo, PAN photo and signature, Voter ID photo, and driving licence photo and signature. Each preset links to the official instruction page.',
+  },
+  {
     q: 'Why does background removal take longer the first time?',
-    a: 'It downloads an on-device person-segmentation model (about 15 MB) once. Your browser caches it, so later photos are much faster. The model runs locally; the photo is not uploaded.',
+    a: 'It downloads an on-device person-segmentation model (about 15 MB) once. Your browser caches it, so later photos are much faster. The model only loads when you choose Remove bg, and the photo is never uploaded.',
   },
   {
     q: 'Can I use the tools offline?',
@@ -38,9 +49,9 @@ const schema = [websiteSchema(), faqSchema(faqs)];
     <div class="container hero-grid">
       <div class="hero-copy">
         <p class="eyebrow">Browser-native file tools · no account</p>
-        <h1 class="display">Resize a photo.<br />Compress a PDF.<br />Keep it <em>private</em>.</h1>
+        <h1 class="display">Resize for the form.<br />Compress the PDF.<br />Keep it <em>private</em>.</h1>
         <p class="lede">
-          The exact dimensions and file-size limits that government forms demand — handled in your browser,
+          MPSC, GATE, UPSC, IBPS, Aadhaar, PAN, Voter ID and passport specs — handled in your browser,
           without uploads, queues, watermarks, or a subscription.
         </p>
         <div class="hero-actions">
@@ -56,8 +67,8 @@ const schema = [websiteSchema(), faqSchema(faqs)];
             <dd>Canvas and WebAssembly on your device</dd>
           </div>
           <div>
-            <dt>Inputs</dt>
-            <dd>JPG, PNG, WebP, PDF</dd>
+            <dt>Presets</dt>
+            <dd>Indian exams, IDs, passports</dd>
           </div>
           <div>
             <dt>Outputs</dt>
@@ -86,11 +97,11 @@ const schema = [websiteSchema(), faqSchema(faqs)];
         <a class="tool-card" href="/photo/">
           <span class="num">01 / Photo</span>
           <h3>Resize &amp; compress photos</h3>
-          <p>Passport, visa, and ID photos. Exact millimetres or pixels, target KB, batch mode, and background colour.</p>
+          <p>Exam, ID, and passport photos. Exact millimetres or pixels, a KB range, background removal, and batch mode.</p>
           <span class="card-tags">
-            <span class="tag">35 × 45 mm</span>
+            <span class="tag">24 presets</span>
             <span class="tag">Target KB</span>
-            <span class="tag">Batch</span>
+            <span class="tag">Background cutout</span>
           </span>
         </a>
 
@@ -133,17 +144,17 @@ const schema = [websiteSchema(), faqSchema(faqs)];
         <div class="feature">
           <span class="num">01</span>
           <h3>Local by default</h3>
-          <p>Resizing uses Canvas and WebAssembly. Compression runs in the same tab. There is no image or PDF server to leak from.</p>
+          <p>Resizing uses Canvas and WebAssembly. Background removal runs through an on-device model. There is no image or PDF server to leak from.</p>
         </div>
         <div class="feature">
           <span class="num">02</span>
           <h3>Exact by design</h3>
-          <p>Enter millimetres, inches, pixels, DPI, and a maximum KB. The output reports the actual dimensions and file size before you download.</p>
+          <p>Enter millimetres, inches, pixels, DPI, and a KB range. The output reports the actual dimensions and file size before you download.</p>
         </div>
         <div class="feature">
           <span class="num">03</span>
           <h3>No paywall theatre</h3>
-          <p>Batch mode, background colour, cut marks, and ZIP downloads are included. No fake countdown, no “upgrade to remove watermark”.</p>
+          <p>Batch mode, background treatment, cut marks, and ZIP downloads are included. No fake countdown, no “upgrade to remove watermark”.</p>
         </div>
       </div>
     </div>
@@ -156,7 +167,7 @@ const schema = [websiteSchema(), faqSchema(faqs)];
           <p class="eyebrow">Form reference</p>
           <h2 id="specs-heading">The sizes people search for.</h2>
         </div>
-        <p>Presets for the most common form photos. Always confirm the exact requirement on the form itself.</p>
+        <p>Popular exam, ID, and passport presets, using each authority’s own numbers. Confirm the exact requirement on your form itself.</p>
       </div>
 
       <div class="spec-table-wrap">
@@ -165,29 +176,25 @@ const schema = [websiteSchema(), faqSchema(faqs)];
             <tr>
               <th>Photo use</th>
               <th>Size</th>
-              <th>Pixels at 300 DPI</th>
-              <th>Typical limit</th>
+              <th>Pixels</th>
+              <th>File size</th>
               <th>Tool</th>
             </tr>
           </thead>
           <tbody>
-            {PHOTO_PRESETS.map((preset) => {
-              const pxW = preset.unit === 'mm' ? Math.round((preset.w * 300) / 25.4) : Math.round(preset.w * 300);
-              const pxH = preset.unit === 'mm' ? Math.round((preset.h * 300) / 25.4) : Math.round(preset.h * 300);
-              return (
-                <tr>
-                  <td>{preset.name}</td>
-                  <td>{preset.w} × {preset.h} {preset.unit}</td>
-                  <td class="mono">{pxW} × {pxH}</td>
-                  <td class="mono">≤ {preset.maxKB} KB</td>
-                  <td><a href="/photo/">Open photo tool</a></td>
-                </tr>
-              );
-            })}
+            {POPULAR_PRESETS.map((preset) => (
+              <tr>
+                <td>{preset.name}</td>
+                <td>{presetSizeLabel(preset)}</td>
+                <td class="mono">{presetPixelLabel(preset)}</td>
+                <td class="mono">{presetKbLabel(preset)}</td>
+                <td><a href="/photo/">Open photo tool</a></td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
-      <p class="hint mt-12">For the country-by-country details, read <a href="/guides/passport-photo-size/">the passport photo size guide</a>.</p>
+      <p class="hint mt-12">All 24 presets, including signatures, are in <a href="/photo/">the photo tool</a>. For country-by-country details, read <a href="/guides/passport-photo-size/">the passport photo size guide</a>.</p>
     </div>
   </section>
 

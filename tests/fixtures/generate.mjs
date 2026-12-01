@@ -52,6 +52,18 @@ const wide = `
   <rect x="150" y="168" width="140" height="8" fill="#6d6a60"/>
 </svg>`;
 
+const signature = `
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300">
+  <g fill="none" stroke="#101010" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 210c40-90 62-128 82-128 12 0 8 30-12 66-22 40-56 74-56 90 0 10 14 8 32-4 26-18 48-46 70-78 20-30 34-44 44-40 12 4 4 30-10 56-14 26-30 48-30 62 0 12 12 10 30-4" stroke-width="9"/>
+    <path d="M250 196c22-26 44-38 58-32 18 8 2 40-18 58-16 14-26 12-26 2 0-8 6-18 18-28" stroke-width="8"/>
+    <path d="M330 210c46-64 72-92 88-86 12 4 2 32-14 58-12 20-24 34-24 44 0 12 16 8 36-8 18-14 38-36 58-60" stroke-width="8"/>
+    <path d="M520 200c38-44 62-60 74-54 14 6 2 30-14 50-10 12-20 22-20 30 0 10 12 8 28-4 20-14 42-40 62-64" stroke-width="8"/>
+    <path d="M670 214c28-30 48-44 62-40 16 6 2 34-16 52-14 14-24 16-24 6 0-8 8-18 22-30" stroke-width="8"/>
+    <path d="M90 240c170 18 430 18 720-8" stroke-width="5" opacity=".55"/>
+  </g>
+</svg>`;
+
 const busy = `
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1800">
   <defs>
@@ -98,6 +110,9 @@ const busy = `
 await sharp(Buffer.from(portrait)).jpeg({ quality: 92 }).toFile(resolve(out, 'portrait.jpg'));
 await sharp(Buffer.from(wide)).jpeg({ quality: 92 }).toFile(resolve(out, 'wide.jpg'));
 await sharp(Buffer.from(portrait)).png().toFile(resolve(out, 'portrait.png'));
+
+// Transparent PNG: signature ink only, so a white signature fill becomes visible.
+await sharp(Buffer.from(signature)).png().toFile(resolve(out, 'signature.png'));
 console.log('[fixtures] images');
 
 const busyJpeg = await sharp(Buffer.from(busy)).jpeg({ quality: 90 }).toBuffer();

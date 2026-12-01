@@ -1,11 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
-import { PHOTO_PRESETS } from '../lib/site';
+import {
+  PHOTO_PRESETS,
+  PHOTO_PRESET_GROUPS,
+  presetKbLabel,
+  presetPixelLabel,
+  presetSizeLabel,
+} from '../lib/site';
 import { breadcrumbSchema, faqSchema, howToSchema, webAppSchema } from '../lib/seo';
 
-const title = 'Photo Resizer & Compressor for Forms — OnDiv';
+const title = 'Photo Resizer for Indian Exams & Forms — Exact KB — OnDiv';
 const description =
-  'Resize a photo to 35×45 mm, 2×2 in, or any custom size and compress it to an exact KB limit. Batch mode, white or custom background, no upload. Free and private.';
+  'Resize and compress photos for MPSC, GATE, UPSC, IBPS, Aadhaar, PAN, Voter ID, driving licence and passports. Exact mm, px and KB limits, background removal, batch mode. Free and private.';
 
 const faqs = [
   {
@@ -13,24 +19,36 @@ const faqs = [
     a: 'No. The photo is decoded, resized, and compressed inside your browser using JavaScript and WebAssembly. OnDiv has no image-processing server, so the file never leaves your device.',
   },
   {
+    q: 'Which preset should I choose for MPSC, GATE, or UPSC?',
+    a: 'Open the Form preset list and pick your exam under “Indian exams”. Each preset fills the dimensions, DPI, and KB range from the authority’s own instructions. The hint under the preset links to the official source so you can confirm the current cycle before you upload.',
+  },
+  {
     q: 'How do I make a photo exactly 35 × 45 mm?',
-    a: 'Choose the Passport preset, keep the unit on mm, and set 300 DPI. The tool converts millimetres to pixels at that DPI (about 413 × 531 px) and exports the exact physical size. Always check whether your form asks for millimetres, pixels, or centimetres.',
+    a: 'Choose a preset that uses 35 × 45 mm, keep the unit on mm, and leave the DPI at 300. The tool converts millimetres to pixels at that DPI (413 × 531 px) and exports the exact physical size. If a form gives only millimetres, do not invent a pixel size — the DPI is what turns one into the other.',
+  },
+  {
+    q: 'My form asks for 20–50 KB. Can the tool hit a range?',
+    a: 'Yes. Presets carry both a minimum and a maximum where the authority publishes one. The encoder finds the best quality under the maximum and warns you if the file falls below the minimum, which usually means the pixel dimensions are too small for that KB range.',
+  },
+  {
+    q: 'What is the difference between Fill padding and Remove bg?',
+    a: 'Fill padding adds the chosen colour only where the photo does not cover the canvas — letterbox bars and transparent areas. Remove bg runs an on-device person-segmentation model, keeps the person, and replaces everything behind them with the chosen colour. Use Remove bg for a studio or room background; use Fill padding for logos or cut-out PNGs.',
+  },
+  {
+    q: 'Why does background removal download a model?',
+    a: 'The person-segmentation model runs locally, so it has to be downloaded once (about 15 MB) before the first cutout. Your browser caches it, and the photo is never sent anywhere. The model is only loaded when you choose Remove bg or press “Load model now”.',
+  },
+  {
+    q: 'Why is the signature preset locked to white?',
+    a: 'Exam portals scan for dark ink on plain white paper. A coloured or transparent signature background is a common rejection reason, so signature presets fill white and disable the person cutout. Sign on unlined white paper, crop close to the ink, and keep the scan sharp.',
   },
   {
     q: 'Why is my JPEG still larger than the limit?',
-    a: 'A file-size limit and a pixel-size limit pull in opposite directions. If the form demands 413 × 531 px and under 20 KB, the resolution may be impossible to hit with good quality. The tool will use the lowest quality it can and warn you; reduce the dimensions or use WebP if the form accepts it.',
-  },
-  {
-    q: 'What does background replacement do?',
-    a: 'For portrait photos, OnDiv can separate the person from the background on your device and fill the background with white, light blue, grey, or a custom colour. The model is downloaded once and cached by your browser. If no person is detected, the colour only fills transparent areas and letterbox padding.',
+    a: 'A file-size limit and a pixel-size limit pull in opposite directions. If a form demands a large pixel size and a very small KB limit, the resolution may be impossible to hit with good quality. The tool uses the lowest quality it can and warns you; reduce the dimensions or use WebP only if the portal accepts it.',
   },
   {
     q: 'Can I process several photos at once?',
-    a: 'Yes. Add as many photos as you need, choose one output recipe, and process them together. Download each result individually or grab everything as a ZIP file.',
-  },
-  {
-    q: 'Which format should I choose?',
-    a: 'JPEG is accepted by almost every government portal and gives the smallest files. PNG is lossless but much larger. WebP is smaller than JPEG but not every portal accepts it, so use it only when the form allows WebP.',
+    a: 'Yes. Add up to 40 photos, choose one output recipe, and process them together. Download each result individually or grab everything as a ZIP file.',
   },
 ];
 
@@ -40,10 +58,11 @@ const schema = [
     description,
     path: '/photo/',
     features: [
+      'Presets for MPSC, GATE, UPSC, SSC, NTA, IBPS, Aadhaar, PAN, Voter ID and driving licence',
       'Resize to exact millimetre, inch, or pixel dimensions',
-      'Compress to a target KB limit',
-      'Batch process multiple photos',
-      'White, blue, grey, or custom background',
+      'Compress to a target KB range',
+      'Keep, fill, or remove the photo background on-device',
+      'Batch process up to 40 photos',
       'JPEG, PNG, and WebP output',
     ],
   }),
@@ -54,12 +73,13 @@ const schema = [
   faqSchema(faqs),
   howToSchema({
     name: 'How to resize a photo for a government form',
-    description: 'Prepare an ID photo with the exact dimensions and file size a form asks for.',
+    description: 'Prepare an exam, ID, or passport photo with the exact dimensions and file size a form asks for.',
     steps: [
       { name: 'Add your photo', text: 'Drop a JPG, PNG, or WebP into the upload area. Everything stays in your browser.' },
-      { name: 'Choose the form size', text: 'Pick a preset or enter the width, height, unit, and DPI from the form instructions.' },
-      { name: 'Set the file limit', text: 'Enter the maximum KB allowed, or choose a quality level if the form has no size limit.' },
-      { name: 'Download', text: 'Process the photo and download the result. Batch results can be saved as a ZIP.' },
+      { name: 'Choose the form preset', text: 'Pick your exam or ID under Form preset, or enter the width, height, unit, and DPI from the form instructions.' },
+      { name: 'Set the KB range', text: 'The preset fills the published minimum and maximum. Adjust only if your current notification differs.' },
+      { name: 'Choose a background treatment', text: 'Keep the original background, fill padding with a colour, or remove the background behind the person on-device.' },
+      { name: 'Download', text: 'Process the photo and check the reported pixels and KB. Batch results can be saved as a ZIP.' },
     ],
   }),
 ];
@@ -71,12 +91,12 @@ const schema = [
       <div class="tool-head-row">
         <div>
           <p class="eyebrow">Photo tool / 01</p>
-          <h1>Resize and compress a photo<br />for any form.</h1>
-          <p>Exact millimetres, exact pixels, exact KB. Batch mode included. The photo never leaves your browser.</p>
+          <h1>Resize a photo for your exam,<br />ID, or passport form.</h1>
+          <p>MPSC, GATE, UPSC, IBPS, Aadhaar, PAN, Voter ID, driving licence and passport presets. Exact mm, px and KB — processed in your browser.</p>
         </div>
         <div class="head-meta">
-          <span class="tag">JPG · PNG · WebP</span>
-          <span class="tag">Batch ready</span>
+          <span class="tag">24 presets</span>
+          <span class="tag">Background cutout</span>
           <span class="tag">No upload</span>
         </div>
       </div>
@@ -100,7 +120,7 @@ const schema = [
                 <path d="m5 23 6.5-7 5 5 4-4 6.5 6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
               </svg>
               <strong>Drop photos here, or click to browse</strong>
-              <span>JPG, PNG, or WebP. Add one or a whole batch.</span>
+              <span>JPG, PNG, or WebP. Add one or a whole batch of up to 40.</span>
               <span class="dz-formats">Processed locally · nothing uploaded</span>
             </label>
             <input class="sr-only" id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple />
@@ -119,11 +139,18 @@ const schema = [
             <div class="field">
               <label for="photo-preset">Form preset</label>
               <select class="select" id="photo-preset">
-                {PHOTO_PRESETS.map((preset) => (
-                  <option value={preset.id}>{preset.name} — {preset.note}</option>
+                {PHOTO_PRESET_GROUPS.map((group) => (
+                  <optgroup label={group.label}>
+                    {PHOTO_PRESETS.filter((preset) => preset.group === group.id).map((preset) => (
+                      <option value={preset.id}>{preset.name} — {presetSizeLabel(preset)}</option>
+                    ))}
+                  </optgroup>
                 ))}
                 <option value="custom">Custom size</option>
               </select>
+              <p class="preset-hint" id="photo-preset-hint">
+                35 × 45 mm · common in India, UK and Schengen · ≤ 100 KB.
+              </p>
             </div>
 
             <div class="field">
@@ -142,6 +169,7 @@ const schema = [
                   <option value="72">72 DPI</option>
                   <option value="96">96 DPI</option>
                   <option value="150">150 DPI</option>
+                  <option value="200">200 DPI</option>
                   <option value="300" selected>300 DPI</option>
                 </select>
                 <span class="hint">DPI matters when the form specifies mm or inches.</span>
@@ -175,7 +203,7 @@ const schema = [
               </div>
               <div class="field-row mt-8" id="photo-target-wrap">
                 <input class="input" id="photo-target-kb" type="number" min="1" step="1" value="100" aria-label="Maximum file size in KB" />
-                <span class="hint">KB maximum</span>
+                <span class="hint" id="photo-kb-hint">Max 100 KB</span>
               </div>
               <div class="mt-8 hidden" id="photo-quality-wrap">
                 <input class="input" id="photo-quality" type="range" min="20" max="100" step="1" value="86" aria-label="JPEG quality" />
@@ -197,13 +225,19 @@ const schema = [
                 <input class="input swatch-color" id="photo-custom-bg" type="color" value="#ffffff" aria-label="Custom background colour" />
                 <span class="hint">Custom colour picker</span>
               </div>
-              <div class="mt-8 hidden" id="photo-replace-wrap">
-                <label class="check-row">
-                  <input type="checkbox" id="photo-replace" checked />
-                  <span>Replace the photo background behind the person. Uses an on-device model (first run downloads about 15 MB).</span>
-                </label>
+              <div class="mt-8">
+                <span class="field-label">Background treatment</span>
+                <div class="segmented" id="photo-bg-mode" role="group" aria-label="Background treatment">
+                  <button type="button" data-bg-mode="keep" aria-pressed="true">Keep</button>
+                  <button type="button" data-bg-mode="fill" aria-pressed="false" disabled>Fill padding</button>
+                  <button type="button" data-bg-mode="cutout" aria-pressed="false" disabled>Remove bg</button>
+                </div>
               </div>
-              <p class="hint" id="photo-bg-hint">A colour fills transparent areas and letterbox padding. Turn on replacement for portrait photos.</p>
+              <div class="model-note hidden" id="photo-model-note">
+                <p><strong>Remove bg</strong> downloads the on-device person model (about 15 MB) once. Your browser caches it; the photo is never uploaded.</p>
+                <button class="btn btn-secondary btn-small" id="photo-preload-model" type="button">Load model now</button>
+              </div>
+              <p class="hint" id="photo-bg-hint">Keep the original background. Choose a colour to fill padding or remove the background.</p>
             </div>
 
             <button class="btn btn-primary btn-block" id="photo-process" type="button">Resize &amp; compress</button>
@@ -234,25 +268,25 @@ const schema = [
         <div class="section-head">
           <div>
             <p class="eyebrow">The process</p>
-            <h2 id="how-heading">Three steps, one tab.</h2>
+            <h2 id="how-heading">Preset, check, download.</h2>
           </div>
           <p>No account, no queue, no upload. The only delay is your own device doing the work.</p>
         </div>
         <div class="feature-grid">
           <div class="feature">
             <span class="num">01</span>
-            <h3>Read the form twice</h3>
-            <p>Forms usually specify three things: physical size, pixel size, and a maximum KB. Enter all three. The preset fills in the common ones.</p>
+            <h3>Start from the authority’s numbers</h3>
+            <p>Each exam and ID preset carries the published physical size, pixel range, and KB limits, with a link to the official instruction page. Open it if your cycle is newer.</p>
           </div>
           <div class="feature">
             <span class="num">02</span>
-            <h3>Fit, don’t squash</h3>
-            <p>Use Fit when the whole face and shoulders must remain visible. Use Fill when the form crops to a square and the edges do not matter.</p>
+            <h3>Fit the face, not the frame</h3>
+            <p>Use Fit for full-face requirements such as UPSC and NTA. Use Fill &amp; crop for fixed 200 × 230 or 420 × 525 px frames. Stretch only when the portal demands exact distortion.</p>
           </div>
           <div class="feature">
             <span class="num">03</span>
-            <h3>Check before uploading</h3>
-            <p>The result shows exact pixels and KB. Open the downloaded file once to confirm it looks right before you send it to a portal.</p>
+            <h3>Fix the background last</h3>
+            <p>Fill padding is instant and safe for signatures. Remove bg keeps the person and replaces everything behind them. White is the safe choice for most Indian forms; MPSC also accepts blue, green, or red.</p>
           </div>
         </div>
       </section>
@@ -261,9 +295,9 @@ const schema = [
         <div class="section-head">
           <div>
             <p class="eyebrow">Reference</p>
-            <h2 id="specs-heading">Common form photo sizes.</h2>
+            <h2 id="specs-heading">Exam and ID photo sizes.</h2>
           </div>
-          <p>Always confirm with the issuing authority. These are common starting points, not legal advice.</p>
+          <p>Each preset links to the issuing authority. Specs change between cycles — confirm against your own notification before uploading.</p>
         </div>
         <div class="spec-table-wrap">
           <table class="spec-table">
@@ -271,23 +305,27 @@ const schema = [
               <tr>
                 <th>Use</th>
                 <th>Physical size</th>
-                <th>Pixels at 300 DPI</th>
-                <th>Typical limit</th>
+                <th>Pixels</th>
+                <th>File size</th>
+                <th>Source</th>
               </tr>
             </thead>
             <tbody>
-              {PHOTO_PRESETS.map((preset) => {
-                const pxW = preset.unit === 'mm' ? Math.round((preset.w * 300) / 25.4) : Math.round(preset.w * 300);
-                const pxH = preset.unit === 'mm' ? Math.round((preset.h * 300) / 25.4) : Math.round(preset.h * 300);
-                return (
-                  <tr>
-                    <td>{preset.name}</td>
-                    <td>{preset.w} × {preset.h} {preset.unit}</td>
-                    <td class="mono">{pxW} × {pxH}</td>
-                    <td class="mono">≤ {preset.maxKB} KB</td>
-                  </tr>
-                );
-              })}
+              {PHOTO_PRESETS.map((preset) => (
+                <tr>
+                  <td>{preset.name}</td>
+                  <td>{presetSizeLabel(preset)}</td>
+                  <td class="mono">{presetPixelLabel(preset)}</td>
+                  <td class="mono">{presetKbLabel(preset)}</td>
+                  <td>
+                    {preset.source ? (
+                      <a href={preset.source.url} target="_blank" rel="noopener noreferrer">{preset.source.label}</a>
+                    ) : (
+                      <span class="muted">Common size</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

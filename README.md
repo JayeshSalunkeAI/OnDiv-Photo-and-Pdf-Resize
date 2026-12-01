@@ -8,11 +8,14 @@ No uploads, no accounts, no watermarks.
 
 ## Features
 
-- **Photo resizer & compressor** — millimetres, inches, or pixels; 72–300 DPI; exact output
-  dimensions; JPEG, PNG, and WebP; target-KB binary search; fit, fill/crop, or stretch.
+- **Photo resizer & compressor** — 24 presets for Indian exams (MPSC, GATE, UPSC, SSC, NTA, IBPS/SBI),
+  Indian IDs (Aadhaar, PAN, Voter ID, driving licence), and passports/visas; millimetres, inches, or
+  pixels; 72–300 DPI; exact output dimensions; JPEG, PNG, and WebP; target-KB binary search with
+  published minimum–maximum ranges; fit, fill/crop, or stretch.
 - **Batch mode** — process multiple photos or PDFs with one recipe and download everything as a ZIP.
-- **Background colour** — fill padding and transparency with white, light blue, grey, or a custom
-  colour. Optional on-device person segmentation replaces the background behind a portrait.
+- **Background treatment** — keep the original background, fill padding and transparency with white,
+  light blue, grey, or a custom colour, or run an on-device person-segmentation model that keeps the
+  person and replaces everything behind them. The model is opt-in and only loads for Remove bg.
 - **PDF compressor** — lossless structure cleanup or strong raster compression with a target KB and
   adjustable DPI. Batch mode included.
 - **PDF page resizer** — A4, Letter, A5, Legal, 4 × 6 in, 5 × 7 in, or custom pages; portrait,
@@ -72,7 +75,7 @@ That command builds the site, generates image/PDF fixtures, starts `astro previe
 
 | Spec | Covers |
 | --- | --- |
-| `photo.spec.ts` | Exact 413 × 531 output, target KB, background padding, batch ZIP, PNG warning, no uploads |
+| `photo.spec.ts` | Exact 413 × 531 output, target KB, preset metadata (PAN 200 DPI, IBPS, DL, GATE, Aadhaar, NTA signature), fill padding, background cutout, signature white fill, batch ZIP, PNG warning, no uploads |
 | `pdf.spec.ts` | Strong compression target, lossless cleanup, A5 page resize, batch ZIP |
 | `photosheet.spec.ts` | A4 20-up passport sheet, landscape grid, background colour |
 | `seo.spec.ts` | Titles, descriptions, canonicals, robots, Open Graph, JSON-LD, sitemap, 404 |
@@ -88,9 +91,9 @@ npm run smoke:pages -- https://ondiv-tools.pages.dev
 npm run audit:live -- https://ondiv-tools.pages.dev
 ```
 
-`smoke:pages` processes a photo, replaces its background, compresses a PDF, and builds a photo sheet
-in Chromium against the live URL. `audit:live` crawls every sitemap route, checks status codes,
-canonicals, `noindex` on the 404 page, internal links, and public assets.
+`smoke:pages` checks the fixed swatch styling, processes a photo, removes its background, compresses
+a PDF, and builds a photo sheet in Chromium against the live URL. `audit:live` crawls every sitemap
+route, checks status codes, canonicals, `noindex` on the 404 page, internal links, and public assets.
 
 ## Project layout
 
@@ -166,8 +169,14 @@ same-origin scripts, inline JSON-LD, `blob:` workers, and `wasm-unsafe-eval` for
 - **Strong PDF compression** rasterises pages. Text is no longer selectable and form fields, links,
   and annotations are flattened. Lossless mode keeps them but saves less.
 - **PDF resizing** rebuilds pages visually and flattens interactive content by design.
-- **Background replacement** downloads a ~15 MB WASM runtime plus a 249 KB model on first use. The
-  browser caches both. If no person is detected, the chosen colour still fills padding.
+- **Background removal** is opt-in. Selecting Remove bg downloads the ~15 MB WASM runtime plus a
+  249 KB model on first use, then caches both. Fill padding is instant and does not download anything.
+  If no person is detected, the original background is kept and the result carries a warning.
+- **Signatures** are filled white and cannot use person cutout, because exam portals expect dark ink
+  on plain white paper. Sign on unlined paper and crop close to the ink before resizing.
+- **Preset sources** link to the issuing authority. Specs change between exam cycles and state
+  portals, so confirm the current notification before uploading. Where an authority publishes only a
+  KB or physical size, the preset does not invent a pixel size.
 - **Printing photo sheets** requires 100% / “Actual size” in the printer dialog. “Fit to page”
   changes the physical dimensions.
 - Photo batches are capped at 40 files and PDF batches at 20; strong PDF compression is capped at

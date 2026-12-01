@@ -1025,6 +1025,52 @@ button {
   margin-top: 6px;
 }
 
+.preset-hint {
+  font-size: 0.74rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 6px;
+}
+
+.spec-source {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  white-space: nowrap;
+}
+
+.spec-source:hover {
+  border-bottom-color: var(--accent);
+}
+
+.model-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 2px;
+}
+
+.model-note p {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.model-note .btn {
+  flex: 0 0 auto;
+}
+
 .input,
 .select {
   width: 100%;
@@ -1063,8 +1109,13 @@ button {
   flex: 1;
 }
 
+.field-row .swatch-color {
+  flex: 0 0 30px;
+  min-width: 30px;
+}
+
 .field-row .select {
-  flex: 0 0 86px;
+  flex: 0 0 102px;
 }
 
 .field-grid {
@@ -1200,23 +1251,23 @@ button {
   background: #fff;
 }
 
-.swatch[data-color='original'] {
+.swatch[data-bg='original'] {
   background: linear-gradient(135deg, #fff 0 48%, #e8e2d6 48% 52%, #fff 52% 100%);
 }
 
-.swatch[data-color='white'] {
+.swatch[data-bg='#ffffff'] {
   background: #fff;
 }
 
-.swatch[data-color='blue'] {
+.swatch[data-bg='#dbe7f5'] {
   background: #dbe7f5;
 }
 
-.swatch[data-color='gray'] {
+.swatch[data-bg='#d9d9d6'] {
   background: #d9d9d6;
 }
 
-.swatch[data-color='custom'] {
+.swatch[data-bg='custom'] {
   background: conic-gradient(#e4572e, #f3c969, #6aa84f, #3d85c6, #8e5bd6, #e4572e);
 }
 
@@ -1831,6 +1882,17 @@ button {
 @media (max-width: 720px) {
   .header-inner {
     height: 58px;
+    gap: 10px;
+  }
+
+  .brand {
+    gap: 7px;
+    font-size: 0.95rem;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
   }
 
   .nav {
@@ -1838,8 +1900,9 @@ button {
   }
 
   .nav a {
-    padding: 7px 8px;
-    font-size: 0.84rem;
+    padding: 7px 6px;
+    font-size: 0.8rem;
+    white-space: nowrap;
   }
 
   .header-badge {
@@ -1893,6 +1956,16 @@ button {
   .footer-bottom span + span {
     display: block;
     margin-top: 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .brand-word {
+    display: none;
+  }
+
+  .nav a {
+    padding: 7px 5px;
   }
 }
 

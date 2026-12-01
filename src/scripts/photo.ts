@@ -1,8 +1,10 @@
-import { PHOTO_PRESETS } from '../lib/site';
+import { PHOTO_PRESETS, presetKbLabel } from '../lib/site';
 import {
+  preloadBackgroundModel,
   processPhoto,
   resolveDimensions,
   unitToPx,
+  type BackgroundMode,
   type PhotoFormat,
   type PhotoMode,
   type PhotoResult,
@@ -25,6 +27,7 @@ const list = must<HTMLUListElement>('#photo-list');
 const empty = must<HTMLElement>('#photo-empty');
 const count = must<HTMLElement>('#photo-count');
 const presetSelect = must<HTMLSelectElement>('#photo-preset');
+const presetHint = must<HTMLElement>('#photo-preset-hint');
 const widthInput = must<HTMLInputElement>('#photo-width');
 const heightInput = must<HTMLInputElement>('#photo-height');
 const unitSelect = must<HTMLSelectElement>('#photo-unit');
@@ -34,15 +37,17 @@ const formatGroup = must<HTMLElement>('#photo-format');
 const sizeModeGroup = must<HTMLElement>('#photo-size-mode');
 const targetWrap = must<HTMLElement>('#photo-target-wrap');
 const targetKBInput = must<HTMLInputElement>('#photo-target-kb');
+const targetHint = must<HTMLElement>('#photo-kb-hint');
 const qualityWrap = must<HTMLElement>('#photo-quality-wrap');
 const qualityInput = must<HTMLInputElement>('#photo-quality');
 const qualityValue = must<HTMLElement>('#photo-quality-value');
 const outputDims = must<HTMLElement>('#photo-output-dims');
 const bgSwatches = must<HTMLElement>('#photo-bg-swatches');
 const customBgInput = must<HTMLInputElement>('#photo-custom-bg');
-const replaceWrap = must<HTMLElement>('#photo-replace-wrap');
-const replaceInput = must<HTMLInputElement>('#photo-replace');
+const bgModeGroup = must<HTMLElement>('#photo-bg-mode');
 const bgHint = must<HTMLElement>('#photo-bg-hint');
+const modelNote = must<HTMLElement>('#photo-model-note');
+const preloadButton = must<HTMLButtonElement>('#photo-preload-model');
 const processButton = must<HTMLButtonElement>('#photo-process');
 const progressWrap = must<HTMLElement>('#photo-progress');
 const progressBar = must<HTMLElement>('#photo-progress-bar');
@@ -64,7 +69,12 @@ let mode: PhotoMode = 'fit';
 let format: PhotoFormat = 'image/jpeg';
 let sizeMode: SizeMode = 'target';
 let background = 'original';
+let backgroundMode: BackgroundMode = 'keep';
 let previousUnit: PhotoUnit = 'mm';
+let presetMinKB = 0;
+let presetMaxKB = 0;
+let signaturePreset = false;
+let preloadState: 'idle' | 'loading' | 'ready' = 'idle';
 
 function readSettings(): PhotoSettings {
   return {
@@ -76,9 +86,10 @@ function readSettings(): PhotoSettings {
     format,
     sizeMode,
     targetKB: Number.parseFloat(targetKBInput.value) || 0,
+    minKB: presetMinKB,
     quality: (Number.parseInt(qualityInput.value, 10) || 86) / 100,
     background,
-    replaceBackground: replaceInput.checked,
+    backgroundMode,
   };
 }
 
@@ -96,53 +107,160 @@ function updateOutputDims(): void {
   }
 }
 
-function setPreset(id: string): void {
-  const preset = PHOTO_PRESETS.find((item) => item.id === id);
-  if (!preset) return;
-  widthInput.value = String(preset.w);
-  heightInput.value = String(preset.h);
-  unitSelect.value = preset.unit;
-  dpiSelect.value = String(preset.dpi);
-  targetKBInput.value = String(preset.maxKB);
-  previousUnit = preset.unit;
-  format = preset.format as PhotoFormat;
-  setSegmented(formatGroup, 'format', preset.format);
-  updateOutputDims();
-}
-
 function setSegmented(group: HTMLElement, attribute: string, value: string): void {
   qsa<HTMLButtonElement>('button', group).forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset[attribute] === value));
   });
 }
 
+function updatePresetHint(): void {
+  presetHint.replaceChildren();
+  if (presetSelect.value === 'custom') {
+    presetHint.textContent = 'Custom: enter the dimensions and KB limit from the form.';
+    return;
+  }
+
+  const preset = PHOTO_PRESETS.find((item) => item.id === presetSelect.value);
+  if (!preset) return;
+
+  const noteHasSize = /\bKB\b|\bMB\b/i.test(preset.note);
+  const suffix = noteHasSize ? '' : ` · ${presetKbLabel(preset)}`;
+  presetHint.appendChild(document.createTextNode(`${preset.note}${suffix}.`));
+  if (preset.source) {
+    presetHint.appendChild(document.createTextNode(' '));
+    const link = document.createElement('a');
+    link.href = preset.source.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.className = 'spec-source';
+    link.textContent = 'Official source';
+    presetHint.appendChild(link);
+  }
+}
+
+function updateTargetHint(): void {
+  if (presetMinKB > 0 && presetMaxKB > 0) {
+    targetHint.textContent = `${presetMinKB}–${presetMaxKB} KB`;
+  } else if (presetMaxKB > 0) {
+    targetHint.textContent = `Max ${presetMaxKB} KB`;
+  } else {
+    targetHint.textContent = 'KB maximum';
+  }
+}
+
 function updateBackgroundUi(): void {
+  const hasColour = background !== 'original';
+  if (!hasColour) backgroundMode = 'keep';
+  if (signaturePreset && backgroundMode === 'cutout') backgroundMode = 'fill';
+
   qsa<HTMLButtonElement>('button', bgSwatches).forEach((button) => {
     const value = button.dataset.bg;
     const active =
       value === 'custom'
-        ? background !== 'original' &&
-          !['#ffffff', '#dbe7f5', '#d9d9d6'].includes(background)
+        ? hasColour && !['#ffffff', '#dbe7f5', '#d9d9d6'].includes(background)
         : value === background;
     button.setAttribute('aria-pressed', String(active));
   });
 
-  const hasColour = background !== 'original';
-  replaceWrap.classList.toggle('hidden', !hasColour);
-  if (!hasColour) {
-    replaceInput.checked = false;
-    bgHint.textContent = 'A colour fills transparent areas and letterbox padding. Turn on replacement for portrait photos.';
-  } else if (replaceInput.checked) {
+  qsa<HTMLButtonElement>('button', bgModeGroup).forEach((button) => {
+    const value = button.dataset.bgMode;
+    if (!value) return;
+    const isCutout = value === 'cutout';
+    button.disabled = !hasColour || (isCutout && signaturePreset);
+    button.setAttribute('aria-pressed', String(value === backgroundMode));
+    if (isCutout && signaturePreset) {
+      button.title = 'Signatures use a plain white background; person cutout is not applied.';
+    } else if (!hasColour && value !== 'keep') {
+      button.title = 'Choose a background colour first.';
+    } else {
+      button.removeAttribute('title');
+    }
+  });
+
+  modelNote.classList.toggle('hidden', backgroundMode !== 'cutout');
+
+  if (signaturePreset) {
+    bgHint.textContent = 'Signature preset: white fill, no person cutout. Sign on plain white paper and crop close to the ink.';
+  } else if (!hasColour) {
+    bgHint.textContent = 'Keep the original background. Choose a colour to fill padding or remove the background.';
+  } else if (backgroundMode === 'cutout') {
     bgHint.textContent = 'The person is kept and the background is replaced. The model runs on your device and is cached after the first use.';
+  } else if (backgroundMode === 'fill') {
+    bgHint.textContent = 'The colour fills letterbox padding and transparent areas. The photo background stays as it is.';
   } else {
-    bgHint.textContent = 'Background replacement is off. The colour only fills transparent areas and letterbox padding.';
+    bgHint.textContent = 'The original background is kept. Choose Fill padding or Remove bg to use the selected colour.';
   }
 }
 
-function chooseBackground(value: string, useReplace = true): void {
-  background = value === 'custom' ? customBgInput.value : value;
-  if (value !== 'custom' && value !== 'original') customBgInput.value = value;
-  if (background !== 'original' && useReplace) replaceInput.checked = true;
+function setCustom(): void {
+  presetMinKB = 0;
+  presetMaxKB = 0;
+  signaturePreset = false;
+  updatePresetHint();
+  updateTargetHint();
+  updateBackgroundUi();
+}
+
+function setPreset(id: string): void {
+  const preset = PHOTO_PRESETS.find((item) => item.id === id);
+  if (!preset) return;
+
+  presetSelect.value = preset.id;
+  if (preset.preserveDimensions) {
+    widthInput.value = '';
+    heightInput.value = '';
+  } else {
+    widthInput.value = String(preset.w);
+    heightInput.value = String(preset.h);
+  }
+  unitSelect.value = preset.unit;
+  dpiSelect.value = String(preset.dpi);
+  presetMinKB = preset.minKB ?? 0;
+  presetMaxKB = preset.maxKB;
+  signaturePreset = preset.kind === 'signature';
+  previousUnit = preset.unit;
+  format = preset.format as PhotoFormat;
+  setSegmented(formatGroup, 'format', format);
+
+  if (preset.maxKB > 0) {
+    sizeMode = 'target';
+    targetKBInput.value = String(preset.maxKB);
+  } else {
+    sizeMode = 'quality';
+  }
+  setSegmented(sizeModeGroup, 'sizeMode', sizeMode);
+  targetWrap.classList.toggle('hidden', sizeMode !== 'target');
+  qualityWrap.classList.toggle('hidden', sizeMode !== 'quality');
+
+  if (signaturePreset) {
+    mode = 'fit';
+    setSegmented(modeGroup, 'mode', mode);
+    background = '#ffffff';
+    backgroundMode = 'fill';
+    customBgInput.value = '#ffffff';
+  }
+
+  updatePresetHint();
+  updateTargetHint();
+  updateOutputDims();
+  updateBackgroundUi();
+}
+
+function markCustom(): void {
+  if (presetSelect.value === 'custom') return;
+  presetSelect.value = 'custom';
+  setCustom();
+}
+
+function chooseBackground(value: string): void {
+  if (value === 'original') {
+    background = 'original';
+    backgroundMode = 'keep';
+  } else {
+    background = value === 'custom' ? customBgInput.value : value;
+    if (value !== 'custom') customBgInput.value = value;
+    if (backgroundMode === 'keep') backgroundMode = 'fill';
+  }
   updateBackgroundUi();
 }
 
@@ -235,10 +353,6 @@ async function run(): Promise<void> {
   }
 
   const settings = readSettings();
-  if (settings.width <= 0 && settings.height <= 0) {
-    showToast('Enter a width or height.', 'error');
-    return;
-  }
   if (settings.sizeMode === 'target' && settings.targetKB <= 0) {
     showToast('Enter a target file size in KB.', 'error');
     return;
@@ -313,19 +427,22 @@ list.addEventListener('click', (event) => {
 });
 
 presetSelect.addEventListener('change', () => {
-  if (presetSelect.value === 'custom') return;
+  if (presetSelect.value === 'custom') {
+    setCustom();
+    return;
+  }
   setPreset(presetSelect.value);
 });
 
 [widthInput, heightInput].forEach((field) => {
   field.addEventListener('input', () => {
-    if (presetSelect.value !== 'custom') presetSelect.value = 'custom';
+    markCustom();
     updateOutputDims();
   });
 });
 
 dpiSelect.addEventListener('change', () => {
-  if (presetSelect.value !== 'custom') presetSelect.value = 'custom';
+  markCustom();
   updateOutputDims();
 });
 
@@ -342,7 +459,7 @@ unitSelect.addEventListener('change', () => {
   widthInput.value = String(convert(Number.parseFloat(widthInput.value) || 0));
   heightInput.value = String(convert(Number.parseFloat(heightInput.value) || 0));
   previousUnit = nextUnit;
-  if (presetSelect.value !== 'custom') presetSelect.value = 'custom';
+  markCustom();
   updateOutputDims();
 });
 
@@ -367,6 +484,9 @@ sizeModeGroup.addEventListener('click', (event) => {
   setSegmented(sizeModeGroup, 'sizeMode', sizeMode);
   targetWrap.classList.toggle('hidden', sizeMode !== 'target');
   qualityWrap.classList.toggle('hidden', sizeMode !== 'quality');
+  if (sizeMode === 'target' && (Number.parseFloat(targetKBInput.value) || 0) <= 0) {
+    targetKBInput.value = String(presetMaxKB > 0 ? presetMaxKB : 100);
+  }
 });
 
 qualityInput.addEventListener('input', () => {
@@ -383,7 +503,43 @@ customBgInput.addEventListener('input', () => {
   chooseBackground('custom');
 });
 
-replaceInput.addEventListener('change', updateBackgroundUi);
+bgModeGroup.addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-bg-mode]');
+  if (!button || button.disabled) return;
+  const next = button.dataset.bgMode as BackgroundMode | undefined;
+  if (!next) return;
+  if (next === 'cutout' && signaturePreset) {
+    showToast('Signatures use a plain white background; person cutout is not applied.', 'error');
+    return;
+  }
+  backgroundMode = next;
+  if (backgroundMode !== 'keep' && background === 'original') {
+    background = '#ffffff';
+    customBgInput.value = '#ffffff';
+  }
+  updateBackgroundUi();
+});
+
+preloadButton.addEventListener('click', async () => {
+  if (preloadState !== 'idle') return;
+  preloadState = 'loading';
+  preloadButton.disabled = true;
+  preloadButton.textContent = 'Loading model…';
+  try {
+    await preloadBackgroundModel((message) => {
+      preloadButton.textContent = message.includes('Loading') ? 'Loading model…' : 'Preparing model…';
+    });
+    preloadState = 'ready';
+    preloadButton.textContent = 'Model ready';
+    showToast('Background model loaded and cached for later photos.');
+  } catch (error) {
+    console.error(error);
+    preloadState = 'idle';
+    preloadButton.disabled = false;
+    preloadButton.textContent = 'Load model now';
+    showToast('Could not load the background model. Check your connection and try again.', 'error');
+  }
+});
 
 processButton.addEventListener('click', () => {
   void run();
@@ -411,5 +567,6 @@ window.addEventListener('beforeunload', () => {
   results.forEach((result) => URL.revokeObjectURL(result.url));
 });
 
+if (presetSelect.value !== 'custom') setPreset(presetSelect.value);
 updateOutputDims();
 updateBackgroundUi();

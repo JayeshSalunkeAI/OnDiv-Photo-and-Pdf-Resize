@@ -15,13 +15,13 @@ page.on('console', (message) => {
 });
 page.on('requestfailed', (request) => problems.push(`requestfailed: ${request.url()} ${request.failure()?.errorText ?? ''}`));
 
-async function photoRun({ replace }) {
+async function photoRun({ cutout }) {
   await page.goto(`${base}/photo/`);
   await page.setInputFiles('#photo-input', 'tests/fixtures/portrait.jpg');
   await page.selectOption('#photo-preset', 'passport');
-  if (replace) {
+  if (cutout) {
     await page.click('button[data-bg="#ffffff"]');
-    await page.check('#photo-replace');
+    await page.click('button[data-bg-mode="cutout"]');
   }
   await page.click('#photo-process');
   await page.locator('#photo-results').waitFor({ state: 'visible', timeout: 240_000 });
@@ -33,14 +33,22 @@ async function photoRun({ replace }) {
   return { bytes: await readFile(path), warning };
 }
 
-const plain = await photoRun({ replace: false });
+const plain = await photoRun({ cutout: false });
 const plainMeta = await sharp(plain.bytes).metadata();
 console.log(`[smoke] photo: ${plainMeta.width}x${plainMeta.height}, ${(plain.bytes.length / 1024).toFixed(1)} KB`);
 
-const replaced = await photoRun({ replace: true });
+const swatchColour = await page
+  .locator('button[data-bg="#dbe7f5"]')
+  .evaluate((element) => getComputedStyle(element).backgroundColor);
+console.log(`[smoke] blue swatch: ${swatchColour}`);
+if (swatchColour !== 'rgb(219, 231, 245)') {
+  problems.push(`blue swatch is not styled (got ${swatchColour})`);
+}
+
+const replaced = await photoRun({ cutout: true });
 const { data } = await sharp(replaced.bytes).raw().toBuffer({ resolveWithObject: true });
 const corner = [data[0], data[1], data[2]];
-console.log(`[smoke] background replacement: corner rgb(${corner.join(', ')}), warning=${replaced.warning ?? 'none'}`);
+console.log(`[smoke] background cutout: corner rgb(${corner.join(', ')}), warning=${replaced.warning ?? 'none'}`);
 
 await page.goto(`${base}/pdf/`);
 await page.setInputFiles('#pdf-input', 'tests/fixtures/sample.pdf');
@@ -62,9 +70,9 @@ await page.locator('#sheet-result').waitFor({ state: 'visible', timeout: 120_000
 console.log(`[smoke] photo sheet: ${await page.locator('#sheet-result-list .result-meta').innerText()}`);
 
 if (corner.some((value) => value < 235)) {
-  problems.push(`background replacement did not produce a white corner (rgb ${corner.join(',')})`);
+  problems.push(`background cutout did not produce a white corner (rgb ${corner.join(',')})`);
 }
-if (replaced.warning) problems.push(`background replacement warning: ${replaced.warning}`);
+if (replaced.warning) problems.push(`background cutout warning: ${replaced.warning}`);
 
 await browser.close();
 

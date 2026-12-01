@@ -1,10 +1,11 @@
 import { Pica } from 'pica';
-import { bytesFromKB, clamp, extensionForMime, sanitizeFilename } from './utils';
+import { bytesFromKB, clamp, extensionForMime, formatBytes, sanitizeFilename } from './utils';
 
 export type PhotoUnit = 'mm' | 'px' | 'in';
 export type PhotoMode = 'fit' | 'fill' | 'exact';
 export type PhotoFormat = 'image/jpeg' | 'image/png' | 'image/webp';
 export type SizeMode = 'target' | 'quality';
+export type BackgroundMode = 'keep' | 'fill' | 'cutout';
 
 export interface PhotoSettings {
   width: number;
@@ -15,9 +16,10 @@ export interface PhotoSettings {
   format: PhotoFormat;
   sizeMode: SizeMode;
   targetKB: number;
+  minKB?: number;
   quality: number;
   background: string;
-  replaceBackground: boolean;
+  backgroundMode: BackgroundMode;
   filenameSuffix?: string;
 }
 
@@ -180,14 +182,49 @@ async function resizeCanvas(source: HTMLCanvasElement, width: number, height: nu
   return target;
 }
 
+function capCanvas(source: HTMLCanvasElement, maxSide: number): HTMLCanvasElement {
+  const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
+  if (scale >= 1) return source;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas is not available in this browser.');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 /* ---------------- Background replacement ---------------- */
 
-let segmenterPromise: Promise<unknown> | null = null;
+interface SegmentMask {
+  width: number;
+  height: number;
+  getAsUint8Array: () => Uint8Array | Uint8ClampedArray;
+  getAsFloat32Array?: () => Float32Array;
+  close?: () => void;
+}
+
+interface SegmentResult {
+  confidenceMasks?: SegmentMask[];
+  categoryMask?: SegmentMask;
+  close?: () => void;
+}
+
+interface Segmenter {
+  segment: (image: HTMLCanvasElement) => SegmentResult;
+  getLabels: () => string[];
+  close: () => void;
+}
+
+let segmenterPromise: Promise<Segmenter> | null = null;
 let segmenterLoaded = false;
 
-async function getSegmenter(onStatus?: (message: string) => void) {
+async function getSegmenter(onStatus?: (message: string) => void): Promise<Segmenter> {
   if (!segmenterPromise) {
-    onStatus?.('Loading the background model — first run only');
+    onStatus?.('Loading the on-device background model — first run only');
     segmenterPromise = (async () => {
       const { FilesetResolver, ImageSegmenter } = await import('@mediapipe/tasks-vision');
       const vision = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
@@ -197,58 +234,129 @@ async function getSegmenter(onStatus?: (message: string) => void) {
           delegate: 'CPU',
         },
         runningMode: 'IMAGE',
-        outputCategoryMask: true,
-        outputConfidenceMasks: false,
+        outputCategoryMask: false,
+        outputConfidenceMasks: true,
       });
       segmenterLoaded = true;
-      return segmenter;
+      return segmenter as unknown as Segmenter;
     })().catch((error) => {
       segmenterPromise = null;
       segmenterLoaded = false;
       throw error;
     });
   }
-  return segmenterPromise as Promise<{
-    segment: (image: HTMLCanvasElement) => {
-      categoryMask?: {
-        width: number;
-        height: number;
-        getAsUint8Array: () => Uint8ClampedArray | Uint8Array;
-      };
-    };
-    getLabels: () => string[];
-    close: () => void;
-  }>;
+  return segmenterPromise;
+}
+
+function gaussianKernel(radius: number, sigma: number): Float32Array {
+  const size = radius * 2 + 1;
+  const kernel = new Float32Array(size);
+  let sum = 0;
+  for (let i = -radius; i <= radius; i += 1) {
+    const value = Math.exp(-(i * i) / (2 * sigma * sigma));
+    kernel[i + radius] = value;
+    sum += value;
+  }
+  for (let i = 0; i < size; i += 1) {
+    kernel[i] /= sum;
+  }
+  return kernel;
 }
 
 function featherMask(alpha: Uint8ClampedArray, width: number, height: number, radius = 2): void {
   if (radius <= 0) return;
+  const kernel = gaussianKernel(radius, Math.max(0.75, radius * 0.55));
   const temp = new Uint8ClampedArray(alpha.length);
-  const diameter = radius * 2 + 1;
 
   for (let y = 0; y < height; y += 1) {
-    let sum = 0;
-    for (let x = -radius; x <= radius; x += 1) {
-      sum += alpha[y * width + clamp(x, 0, width - 1)];
-    }
+    const row = y * width;
     for (let x = 0; x < width; x += 1) {
-      temp[y * width + x] = sum / diameter;
-      const add = alpha[y * width + clamp(x + radius + 1, 0, width - 1)];
-      const remove = alpha[y * width + clamp(x - radius, 0, width - 1)];
-      sum += add - remove;
+      let value = 0;
+      for (let offset = -radius; offset <= radius; offset += 1) {
+        value += alpha[row + clamp(x + offset, 0, width - 1)] * kernel[offset + radius];
+      }
+      temp[row + x] = value;
     }
   }
 
   for (let x = 0; x < width; x += 1) {
-    let sum = 0;
-    for (let y = -radius; y <= radius; y += 1) {
-      sum += temp[clamp(y, 0, height - 1) * width + x];
-    }
     for (let y = 0; y < height; y += 1) {
-      alpha[y * width + x] = sum / diameter;
-      const add = temp[clamp(y + radius + 1, 0, height - 1) * width + x];
-      const remove = temp[clamp(y - radius, 0, height - 1) * width + x];
-      sum += add - remove;
+      let value = 0;
+      for (let offset = -radius; offset <= radius; offset += 1) {
+        value += temp[clamp(y + offset, 0, height - 1) * width + x] * kernel[offset + radius];
+      }
+      alpha[y * width + x] = value;
+    }
+  }
+}
+
+/** Fill enclosed background holes (hair gaps, glasses, small mask dropouts) without filling the real backdrop. */
+function fillSmallHoles(alpha: Uint8ClampedArray, width: number, height: number, maxAreaRatio = 0.003): void {
+  const total = width * height;
+  const maxArea = Math.max(24, Math.round(total * maxAreaRatio));
+  const visited = new Uint8Array(total);
+  const queue = new Int32Array(total);
+
+  const flood = (start: number): { touchesBorder: boolean; area: number } => {
+    let head = 0;
+    let tail = 0;
+    let touchesBorder = false;
+    queue[tail] = start;
+    tail += 1;
+    visited[start] = 1;
+
+    while (head < tail) {
+      const index = queue[head];
+      head += 1;
+      const x = index % width;
+      const y = (index - x) / width;
+
+      if (x === 0 || y === 0 || x === width - 1 || y === height - 1) touchesBorder = true;
+
+      if (x > 0) {
+        const next = index - 1;
+        if (!visited[next] && alpha[next] < 128) {
+          visited[next] = 1;
+          queue[tail] = next;
+          tail += 1;
+        }
+      }
+      if (x < width - 1) {
+        const next = index + 1;
+        if (!visited[next] && alpha[next] < 128) {
+          visited[next] = 1;
+          queue[tail] = next;
+          tail += 1;
+        }
+      }
+      if (y > 0) {
+        const next = index - width;
+        if (!visited[next] && alpha[next] < 128) {
+          visited[next] = 1;
+          queue[tail] = next;
+          tail += 1;
+        }
+      }
+      if (y < height - 1) {
+        const next = index + width;
+        if (!visited[next] && alpha[next] < 128) {
+          visited[next] = 1;
+          queue[tail] = next;
+          tail += 1;
+        }
+      }
+    }
+
+    return { touchesBorder, area: tail };
+  };
+
+  for (let index = 0; index < total; index += 1) {
+    if (visited[index] || alpha[index] >= 128) continue;
+    const { touchesBorder, area } = flood(index);
+    if (!touchesBorder && area <= maxArea) {
+      for (let i = 0; i < area; i += 1) {
+        alpha[queue[i]] = 255;
+      }
     }
   }
 }
@@ -257,11 +365,13 @@ async function makePersonCanvas(
   source: HTMLCanvasElement,
   onStatus?: (message: string) => void,
 ): Promise<{ canvas: HTMLCanvasElement | null; reason?: string }> {
+  let result: SegmentResult | null = null;
+
   try {
     const segmenter = await getSegmenter(onStatus);
     if (segmenterLoaded) onStatus?.('Removing the background');
 
-    const maxSide = 512;
+    const maxSide = 640;
     const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
     const input = document.createElement('canvas');
     input.width = Math.max(1, Math.round(source.width * scale));
@@ -270,33 +380,90 @@ async function makePersonCanvas(
     if (!inputCtx) return { canvas: null, reason: 'Canvas is not available.' };
     inputCtx.drawImage(source, 0, 0, input.width, input.height);
 
-    const result = segmenter.segment(input);
-    const mask = result.categoryMask;
+    result = segmenter.segment(input);
+    const masks = result.confidenceMasks ?? [];
+    const labels = segmenter.getLabels();
+    let personIndex = labels.findIndex((label) => /person|selfie|foreground|body|hair/i.test(label));
+    if (personIndex < 0) {
+      personIndex = result.categoryMask
+        ? labels.length > 1
+          ? 1
+          : 0
+        : masks.length > 1
+          ? 1
+          : 0;
+    }
+
+    let mask: SegmentMask | undefined;
+    let usingCategory = false;
+    if (masks.length > 0) {
+      mask = masks[Math.min(personIndex, masks.length - 1)];
+    } else if (result.categoryMask) {
+      mask = result.categoryMask;
+      usingCategory = true;
+    }
     if (!mask) return { canvas: null, reason: 'The model returned no mask.' };
 
     const width = mask.width;
     const height = mask.height;
-    const values = mask.getAsUint8Array();
-    const labels = segmenter.getLabels();
-    let personIndex = labels.findIndex((label) => /person|selfie|foreground|body|hair/i.test(label));
-    if (personIndex < 0) personIndex = labels.length > 1 ? 1 : 1;
-
+    const pixelCount = width * height;
+    const alpha = new Uint8ClampedArray(pixelCount);
     let personPixels = 0;
-    for (let i = 0; i < values.length; i += 1) {
-      if (values[i] === personIndex) personPixels += 1;
+
+    if (usingCategory) {
+      const values = mask.getAsUint8Array();
+      if (values.length < pixelCount) {
+        return { canvas: null, reason: 'The model returned an empty mask.' };
+      }
+      for (let i = 0; i < pixelCount; i += 1) {
+        if (values[i] === personIndex) {
+          alpha[i] = 255;
+          personPixels += 1;
+        }
+      }
+    } else {
+      const values = mask.getAsFloat32Array ? mask.getAsFloat32Array() : mask.getAsUint8Array();
+      if (values.length < pixelCount) {
+        return { canvas: null, reason: 'The model returned an empty mask.' };
+      }
+
+      let maxValue = 0;
+      for (let i = 0; i < pixelCount; i += 1) {
+        if (values[i] > maxValue) maxValue = values[i];
+      }
+      if (maxValue < 0.15) {
+        return {
+          canvas: null,
+          reason: 'No person was detected, so the original background was kept. Try a clear portrait or use Fill padding.',
+        };
+      }
+
+      const valueScale = maxValue > 1.5 ? 1 / 255 : 1;
+      const low = 0.32;
+      const high = 0.68;
+      for (let i = 0; i < pixelCount; i += 1) {
+        const value = clamp(values[i] * valueScale, 0, 1);
+        if (value <= low) continue;
+        if (value >= high) {
+          alpha[i] = 255;
+          personPixels += 1;
+          continue;
+        }
+        const t = (value - low) / (high - low);
+        const smooth = t * t * (3 - 2 * t);
+        alpha[i] = Math.round(smooth * 255);
+        if (smooth > 0.5) personPixels += 1;
+      }
     }
-    const ratio = personPixels / Math.max(1, values.length);
-    if (ratio < 0.008 || ratio > 0.985) {
+
+    if (personPixels / Math.max(1, pixelCount) < 0.002) {
       return {
         canvas: null,
-        reason: ratio < 0.008 ? 'No person detected.' : 'The photo is already mostly foreground.',
+        reason: 'No person was detected, so the original background was kept. Try a clear portrait or use Fill padding.',
       };
     }
 
-    const alpha = new Uint8ClampedArray(width * height);
-    for (let i = 0; i < values.length; i += 1) {
-      alpha[i] = values[i] === personIndex ? 255 : 0;
-    }
+    fillSmallHoles(alpha, width, height);
     featherMask(alpha, width, height, 2);
 
     const maskCanvas = document.createElement('canvas');
@@ -314,12 +481,13 @@ async function makePersonCanvas(
     }
     maskCtx.putImageData(imageData, 0, 0);
 
+    const working = capCanvas(source, 3200);
     const person = document.createElement('canvas');
-    person.width = source.width;
-    person.height = source.height;
+    person.width = working.width;
+    person.height = working.height;
     const personCtx = person.getContext('2d');
     if (!personCtx) return { canvas: null, reason: 'Canvas is not available.' };
-    personCtx.drawImage(source, 0, 0);
+    personCtx.drawImage(working, 0, 0);
     personCtx.globalCompositeOperation = 'destination-in';
     personCtx.drawImage(maskCanvas, 0, 0, person.width, person.height);
     personCtx.globalCompositeOperation = 'source-over';
@@ -329,8 +497,14 @@ async function makePersonCanvas(
     console.warn('[OnDiv] background removal failed', error);
     return {
       canvas: null,
-      reason: 'Background removal could not start. The colour only fills padding.',
+      reason: 'Background removal could not start, so the original background was kept. Check your connection and try again.',
     };
+  } finally {
+    try {
+      result?.close?.();
+    } catch {
+      // Ignore cleanup errors.
+    }
   }
 }
 
@@ -354,24 +528,37 @@ async function encodePhoto(
   mime: PhotoFormat,
   quality: number,
   targetBytes: number,
+  minBytes: number,
 ): Promise<{ blob: Blob; warning?: string }> {
   if (mime === 'image/png') {
     const blob = await canvasToBlob(canvas, mime);
+    const issues: string[] = [];
+    if (targetBytes > 0 && blob.size > targetBytes) {
+      issues.push(
+        `PNG is lossless, so the ${formatBytes(targetBytes)} target could not be met (${formatBytes(blob.size)}). Use JPEG or WebP for exact size control.`,
+      );
+    }
+    if (minBytes > 0 && blob.size < minBytes) {
+      issues.push(
+        `The PNG is ${formatBytes(blob.size)}, below the ${formatBytes(minBytes)} minimum. Use JPEG or a more detailed source.`,
+      );
+    }
+    return { blob, warning: issues.join(' ') || undefined };
+  }
+
+  if (targetBytes <= 0) {
+    const blob = await canvasToBlob(canvas, mime, clamp(quality, 0.05, 1));
     return {
       blob,
       warning:
-        targetBytes > 0 && blob.size > targetBytes
-          ? 'PNG is lossless, so the target size could not be met. Use JPEG or WebP for a smaller file.'
+        minBytes > 0 && blob.size < minBytes
+          ? `The file is ${formatBytes(blob.size)}, below the ${formatBytes(minBytes)} minimum. Increase the pixel dimensions or use a more detailed source.`
           : undefined,
     };
   }
 
-  if (targetBytes <= 0) {
-    return { blob: await canvasToBlob(canvas, mime, clamp(quality, 0.05, 1)) };
-  }
-
   let low = 0.02;
-  let high = 0.98;
+  let high = 1;
   let best: Blob | null = null;
 
   for (let i = 0; i < 10; i += 1) {
@@ -389,7 +576,14 @@ async function encodePhoto(
     best = await canvasToBlob(canvas, mime, 0.02);
     return {
       blob: best,
-      warning: `Could not reach ${Math.round(targetBytes / 1024)} KB at this resolution. Reduce the pixel dimensions or choose WebP.`,
+      warning: `Could not reach ${formatBytes(targetBytes)} at this resolution. Reduce the pixel dimensions or choose WebP.`,
+    };
+  }
+
+  if (minBytes > 0 && best.size < minBytes) {
+    return {
+      blob: best,
+      warning: `The largest file under ${formatBytes(targetBytes)} is ${formatBytes(best.size)}, below the ${formatBytes(minBytes)} minimum. Increase the pixel dimensions or use a more detailed source.`,
     };
   }
 
@@ -413,13 +607,15 @@ export async function processPhoto(
       ? 'The requested size was very large, so it was capped for browser memory.'
       : undefined;
 
+    const wantsColour = settings.background !== 'original';
     let base = source;
-    if (settings.background !== 'original' && settings.replaceBackground) {
+
+    if (settings.backgroundMode === 'cutout' && wantsColour) {
       const person = await makePersonCanvas(source, onStatus);
       if (person.canvas) {
         base = person.canvas;
       } else {
-        warning = person.reason ?? 'Background was not replaced; the colour only fills padding.';
+        warning = person.reason ?? 'Background removal could not start, so the original background was kept.';
       }
     }
 
@@ -429,12 +625,8 @@ export async function processPhoto(
     const ctx = output.getContext('2d');
     if (!ctx) throw new Error('Canvas is not available in this browser.');
 
-    const fill =
-      settings.background !== 'original'
-        ? settings.background
-        : settings.format === 'image/jpeg'
-          ? '#ffffff'
-          : null;
+    const useFill = wantsColour && (settings.backgroundMode === 'fill' || settings.backgroundMode === 'cutout');
+    const fill = useFill ? settings.background : settings.format === 'image/jpeg' ? '#ffffff' : null;
 
     if (fill) {
       ctx.fillStyle = fill;
@@ -460,7 +652,8 @@ export async function processPhoto(
 
     onStatus?.('Compressing');
     const targetBytes = settings.sizeMode === 'target' ? bytesFromKB(settings.targetKB) : 0;
-    const encoded = await encodePhoto(output, settings.format, settings.quality, targetBytes);
+    const minBytes = settings.sizeMode === 'target' ? bytesFromKB(settings.minKB ?? 0) : 0;
+    const encoded = await encodePhoto(output, settings.format, settings.quality, targetBytes, minBytes);
     if (encoded.warning) warning = encoded.warning;
 
     const extension = extensionForMime(settings.format);

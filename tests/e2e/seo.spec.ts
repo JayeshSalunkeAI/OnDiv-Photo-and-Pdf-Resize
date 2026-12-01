@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 const routes = [
-  { path: '/', h1: /Resize a photo/ },
-  { path: '/photo/', h1: /Resize and compress a photo/ },
+  { path: '/', h1: /Resize for the form/ },
+  { path: '/photo/', h1: /Resize a photo for your exam/ },
   { path: '/pdf/', h1: /Shrink a PDF/ },
   { path: '/photo-sheet/', h1: /Print passport photos/ },
   { path: '/guides/', h1: /numbers behind the form/ },
